@@ -1,0 +1,574 @@
+﻿---
+import type { MandateSummary } from "../../data/mandates";
+import { INDICATORS, DEFAULT_INDICATOR_IDS } from "../../data/duel";
+import PosterButton from "../ui/PosterButton.astro";
+import DuelCurtain from "../ui/DuelCurtain.astro";
+import CornerSlot from "./CornerSlot.astro";
+import MandateCard from "./MandateCard.astro";
+
+interface Props {
+  mandates: MandateSummary[];
+}
+
+const { mandates } = Astro.props;
+---
+
+<section
+  class="mx-auto w-full max-w-[1040px] px-4 pt-6 pb-12 sm:px-6 sm:pt-8"
+  aria-labelledby="hero-title"
+  data-character-select
+>
+  <header class="mb-6 text-center sm:mb-8">
+    <h1
+      id="hero-title"
+      class="poster-title poster-title-shadow mx-auto inline-block text-[clamp(44px,8.5vw,84px)]"
+    >
+      Duelo
+      <br />
+      Presidencial
+    </h1>
+    <p class="poster-subtitle mt-3 text-[clamp(20px,3.2vw,28px)]">
+      ¿A quién le rindió más tu plata?
+    </p>
+  </header>
+
+  <!-- Face-Off Ring Stage (always visible, fixed slot heights for zero layout shift) -->
+  <div class="mb-6 grid grid-cols-1 items-end gap-5 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:gap-6">
+    <CornerSlot slot="blue" defaultActive />
+
+    <!-- Center VS + CTA -->
+    <div class="flex flex-col items-center justify-end pb-1 text-center">
+      <div class="vs-badge mb-3 font-display text-[clamp(48px,6vw,68px)] leading-none text-[var(--red)] select-none">
+        VS
+      </div>
+      <PosterButton href="/duelo" disabled data-start-duel>
+        COMENZAR DUELO
+      </PosterButton>
+      <p
+        class="poster-kicker mt-2 text-[var(--ink)] text-sm"
+        data-duel-hint
+        aria-live="polite"
+      >
+        0/2 ELEGIDOS
+      </p>
+      <PosterButton
+        variant="secondary"
+        size="sm"
+        class="mt-1.5"
+        data-random-duel
+      >
+        <span aria-hidden="true">🎲</span>
+        <span class="text-sm">DUELO AL AZAR</span>
+      </PosterButton>
+    </div>
+
+    <CornerSlot slot="red" />
+  </div>
+
+  <!-- Round Indicator Selector (6 of 14 official indicators) -->
+  <div
+    class="poster-box-sm mb-6 !bg-[var(--cream)] p-3 sm:p-4"
+    data-round-selector
+  >
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <span
+          class="poster-badge bg-[var(--ink)] px-2.5 py-1 text-xs text-[var(--paper)]"
+          data-rounds-count
+        >
+          6/6 RONDAS
+        </span>
+        <p
+          class="font-sans text-xs font-extrabold text-[var(--ink)] sm:text-sm"
+          data-rounds-summary
+        >
+          6 indicadores principales activos
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          class="poster-btn poster-btn-secondary px-3 py-1.5 text-xs"
+          aria-expanded="false"
+          data-toggle-rounds
+        >
+          CAMBIAR RONDAS (14)
+        </button>
+      </div>
+    </div>
+
+    <div
+      class="mt-3 hidden border-t-2 border-dashed border-[var(--ink)] pt-3"
+      data-rounds-panel
+    >
+      <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+        <p class="font-sans text-xs font-bold text-[var(--gr)]">
+          Elige exactamente 6 indicadores oficiales para el combate:
+        </p>
+        <button
+          type="button"
+          class="font-sans text-xs font-extrabold text-[var(--blue)] underline hover:text-[var(--red)]"
+          data-reset-rounds
+        >
+          Restaurar 6 principales
+        </button>
+      </div>
+      <div
+        class="flex flex-wrap gap-2"
+        role="group"
+        aria-label="Selector de 6 indicadores del duelo"
+      >
+        {INDICATORS.map((ind) => {
+          const active = DEFAULT_INDICATOR_IDS.includes(ind.id);
+          return (
+            <button
+              type="button"
+              class:list={[
+                "poster-pill cursor-pointer transition-colors",
+                active
+                  ? "!border-[var(--ink)] !bg-[var(--ink)] !text-[var(--paper)]"
+                  : "!bg-white !text-[var(--ink)] hover:!bg-[var(--paper)]",
+              ]}
+              aria-pressed={active ? "true" : "false"}
+              data-indicator-option={ind.id}
+              title={ind.question}
+            >
+              {ind.title}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  </div>
+
+  <!-- Arcade Selection Grid (2x6 desktop, 3x4 tablet, 2x6 mobile) -->
+  <div
+    class="poster-box grid grid-cols-2 !bg-[var(--paper)] sm:grid-cols-3 lg:grid-cols-6"
+    role="grid"
+    aria-label="Selector de mandatos presidenciales"
+    data-mandate-grid
+  >
+    {mandates.map((m, index) => (
+      <MandateCard mandate={m} index={index} />
+    ))}
+  </div>
+</section>
+
+<DuelCurtain hidden />
+
+<script>
+  import { populateCurtain, playCurtainClose } from "../../lib/animations";
+  import {
+    DEFAULT_INDICATOR_IDS,
+    INDICATORS,
+    type IndicatorId,
+  } from "../../data/duel";
+
+  interface MandateData {
+    slug: string;
+    name: string;
+    shortName: string;
+    period: string;
+    incumbent: boolean;
+    variant: string;
+    portrait: string;
+    avatar: string;
+    party: string;
+    index: number;
+    el: HTMLButtonElement;
+  }
+
+  const root = document.querySelector("[data-character-select]");
+  if (root) {
+    const cards = Array.from(
+      root.querySelectorAll<HTMLButtonElement>("[data-mandate-card]"),
+    );
+    const mandates: MandateData[] = cards.map((el) => ({
+      slug: el.dataset.slug ?? "",
+      name: el.dataset.name ?? "",
+      shortName: el.dataset.shortName ?? "",
+      period: el.dataset.period ?? "",
+      incumbent: el.dataset.incumbent === "true",
+      variant: el.dataset.variant ?? "a",
+      portrait: el.dataset.portrait ?? "",
+      avatar: el.dataset.avatar ?? el.dataset.portrait ?? "",
+      party: el.dataset.party ?? "",
+      index: Number(el.dataset.index ?? 0),
+      el,
+    }));
+
+    const bySlug = new Map(mandates.map((m) => [m.slug, m]));
+
+    const state: {
+      blue: string | null;
+      red: string | null;
+      activeSlot: "blue" | "red";
+      rounds: IndicatorId[];
+    } = {
+      blue: null,
+      red: null,
+      activeSlot: "blue",
+      rounds: [...DEFAULT_INDICATOR_IDS],
+    };
+
+    const startBtn = root.querySelector<HTMLAnchorElement>("[data-start-duel]");
+    const hintEl = root.querySelector<HTMLElement>("[data-duel-hint]");
+    const randomBtn =
+      root.querySelector<HTMLButtonElement>("[data-random-duel]");
+    const blueTrigger = root.querySelector<HTMLButtonElement>(
+      '[data-slot-trigger="blue"]',
+    );
+    const redTrigger = root.querySelector<HTMLButtonElement>(
+      '[data-slot-trigger="red"]',
+    );
+    const toggleRoundsBtn = root.querySelector<HTMLButtonElement>(
+      "[data-toggle-rounds]",
+    );
+    const resetRoundsBtn = root.querySelector<HTMLButtonElement>(
+      "[data-reset-rounds]",
+    );
+    const roundsPanel = root.querySelector<HTMLElement>("[data-rounds-panel]");
+    const roundsCountEl = root.querySelector<HTMLElement>(
+      "[data-rounds-count]",
+    );
+    const roundsSummaryEl = root.querySelector<HTMLElement>(
+      "[data-rounds-summary]",
+    );
+    const indicatorBtns = Array.from(
+      root.querySelectorAll<HTMLButtonElement>("[data-indicator-option]"),
+    );
+    const curtain = document.querySelector<HTMLElement>("[data-duel-curtain]");
+    let launching = false;
+
+    function buildDuelHref(blueSlug: string, redSlug: string): string {
+      const isDefault =
+        state.rounds.length === DEFAULT_INDICATOR_IDS.length &&
+        state.rounds.every((id, idx) => id === DEFAULT_INDICATOR_IDS[idx]);
+      const base = `/duelo?azul=${blueSlug}&rojo=${redSlug}`;
+      return isDefault ? base : `${base}&rondas=${state.rounds.join(",")}`;
+    }
+
+    function renderRoundsUI() {
+      const count = state.rounds.length;
+      if (roundsCountEl) {
+        roundsCountEl.textContent = `${count}/6 RONDAS`;
+        roundsCountEl.classList.toggle("bg-[var(--red)]", count !== 6);
+        roundsCountEl.classList.toggle("bg-[var(--ink)]", count === 6);
+      }
+      if (roundsSummaryEl) {
+        if (count === 6) {
+          const titles = state.rounds
+            .map((id) => INDICATORS.find((i) => i.id === id)?.title ?? id)
+            .join(" · ");
+          roundsSummaryEl.textContent = titles;
+        } else {
+          roundsSummaryEl.textContent = `Selecciona ${6 - count} indicador${6 - count === 1 ? "" : "es"} más para completar 6 rondas`;
+        }
+      }
+      for (const btn of indicatorBtns) {
+        const id = btn.dataset.indicatorOption as IndicatorId;
+        const active = state.rounds.includes(id);
+        btn.setAttribute("aria-pressed", String(active));
+        btn.classList.toggle("!bg-[var(--ink)]", active);
+        btn.classList.toggle("!text-[var(--paper)]", active);
+        btn.classList.toggle("!bg-white", !active);
+        btn.classList.toggle("!text-[var(--ink)]", !active);
+      }
+    }
+
+    function updateSlotUI(slot: "blue" | "red") {
+      const emptyEl = root!.querySelector<HTMLElement>(
+        `[data-slot-empty="${slot}"]`,
+      );
+      const filledEl = root!.querySelector<HTMLElement>(
+        `[data-slot-filled="${slot}"]`,
+      );
+      const plateEl = root!.querySelector<HTMLElement>(
+        `[data-slot-plate="${slot}"]`,
+      );
+      const plateEmptyEl = root!.querySelector<HTMLElement>(
+        `[data-slot-plate-empty="${slot}"]`,
+      );
+      const plateFilledEl = root!.querySelector<HTMLElement>(
+        `[data-slot-plate-filled="${slot}"]`,
+      );
+      const nameEl = root!.querySelector<HTMLElement>(
+        `[data-slot-name="${slot}"]`,
+      );
+      const periodEl = root!.querySelector<HTMLElement>(
+        `[data-slot-period="${slot}"]`,
+      );
+      const partyEl = root!.querySelector<HTMLElement>(
+        `[data-slot-party="${slot}"]`,
+      );
+      const incumbentEl = root!.querySelector<HTMLElement>(
+        `[data-slot-incumbent="${slot}"]`,
+      );
+      const portraitImg = root!.querySelector<HTMLImageElement>(
+        `[data-slot-portrait="${slot}"]`,
+      );
+      const triggerEl = slot === "blue" ? blueTrigger : redTrigger;
+
+      const shown = bySlug.get(state[slot] ?? "");
+
+      if (triggerEl) {
+        triggerEl.setAttribute(
+          "aria-pressed",
+          String(state.activeSlot === slot),
+        );
+      }
+
+      if (shown) {
+        if (emptyEl) emptyEl.classList.add("hidden");
+        if (filledEl) {
+          filledEl.classList.remove("hidden");
+          filledEl.classList.add("flex");
+        }
+        if (plateEmptyEl) {
+          plateEmptyEl.classList.add("hidden");
+          plateEmptyEl.classList.remove("flex");
+        }
+        if (plateFilledEl) {
+          plateFilledEl.classList.remove("hidden");
+          plateFilledEl.classList.add("flex");
+        }
+        if (plateEl) {
+          plateEl.classList.remove("poster-dashed");
+          plateEl.classList.add("poster-box");
+        }
+        if (nameEl) nameEl.textContent = shown.name;
+        if (periodEl) periodEl.textContent = shown.period;
+        if (partyEl) partyEl.textContent = `Llegó al poder con: ${shown.party}`;
+        if (incumbentEl)
+          incumbentEl.classList.toggle("hidden", !shown.incumbent);
+        if (portraitImg) {
+          portraitImg.src = shown.avatar;
+          portraitImg.alt = shown.name;
+        }
+      } else {
+        if (emptyEl) emptyEl.classList.remove("hidden");
+        if (filledEl) {
+          filledEl.classList.add("hidden");
+          filledEl.classList.remove("flex");
+        }
+        if (plateEmptyEl) {
+          plateEmptyEl.classList.remove("hidden");
+          plateEmptyEl.classList.add("flex");
+        }
+        if (plateFilledEl) {
+          plateFilledEl.classList.add("hidden");
+          plateFilledEl.classList.remove("flex");
+        }
+        if (plateEl) {
+          plateEl.classList.add("poster-dashed");
+          plateEl.classList.remove("poster-box");
+        }
+        if (incumbentEl) incumbentEl.classList.add("hidden");
+      }
+    }
+
+    function render() {
+      updateSlotUI("blue");
+      updateSlotUI("red");
+
+      for (const m of mandates) {
+        const isBlue = state.blue === m.slug;
+        const isRed = state.red === m.slug;
+        const selected = isBlue || isRed;
+
+        m.el.setAttribute("aria-pressed", String(selected));
+        m.el.classList.toggle("bg-[var(--cream)]", selected);
+        m.el.classList.toggle("bg-[var(--paper)]", !selected);
+        m.el.classList.toggle("ring-3", selected);
+        m.el.classList.toggle("ring-inset", selected);
+        m.el.classList.toggle("ring-[var(--blue)]", isBlue);
+        m.el.classList.toggle("ring-[var(--red)]", isRed);
+
+        const cornerBadge =
+          m.el.querySelector<HTMLElement>("[data-card-corner]");
+        if (cornerBadge) {
+          cornerBadge.classList.toggle("hidden", !selected);
+          cornerBadge.classList.toggle("bg-[var(--blue)]", isBlue);
+          cornerBadge.classList.toggle("bg-[var(--red)]", isRed);
+          cornerBadge.textContent = isBlue ? "AZUL" : isRed ? "ROJA" : "";
+        }
+      }
+
+      renderRoundsUI();
+
+      const ready = Boolean(
+        state.blue &&
+        state.red &&
+        state.blue !== state.red &&
+        state.rounds.length === 6,
+      );
+      const chosenCount = (state.blue ? 1 : 0) + (state.red ? 1 : 0);
+      if (startBtn) {
+        startBtn.setAttribute("aria-disabled", String(!ready));
+        startBtn.classList.toggle("poster-btn-disabled", !ready);
+        startBtn.classList.toggle("poster-btn-primary", ready);
+        startBtn.classList.toggle("btn-duel-pulse", ready);
+        startBtn.href =
+          ready && state.blue && state.red
+            ? buildDuelHref(state.blue, state.red)
+            : "/duelo";
+      }
+
+      if (hintEl) {
+        hintEl.textContent =
+          state.rounds.length === 6
+            ? `${chosenCount}/2 ELEGIDOS`
+            : `${chosenCount}/2 ELEGIDOS · ${state.rounds.length}/6 RONDAS`;
+      }
+    }
+
+    function selectMandate(slug: string) {
+      if (state.blue === slug) {
+        state.blue = null;
+        state.activeSlot = "blue";
+        render();
+        return;
+      }
+      if (state.red === slug) {
+        state.red = null;
+        state.activeSlot = "red";
+        render();
+        return;
+      }
+
+      if (state.activeSlot === "blue") {
+        state.blue = slug;
+        state.activeSlot = state.red ? "blue" : "red";
+      } else {
+        state.red = slug;
+        if (!state.blue) state.activeSlot = "blue";
+      }
+      render();
+    }
+
+    blueTrigger?.addEventListener("click", () => {
+      state.activeSlot = "blue";
+      render();
+    });
+
+    redTrigger?.addEventListener("click", () => {
+      state.activeSlot = "red";
+      render();
+    });
+
+    randomBtn?.addEventListener("click", () => {
+      if (mandates.length < 2) return;
+      const firstIdx = Math.floor(Math.random() * mandates.length);
+      let secondIdx = Math.floor(Math.random() * (mandates.length - 1));
+      if (secondIdx >= firstIdx) secondIdx += 1;
+      state.blue = mandates[firstIdx].slug;
+      state.red = mandates[secondIdx].slug;
+      render();
+    });
+
+    function resetCurtainState() {
+      launching = false;
+      document.documentElement.style.overflow = "";
+      if (curtain) {
+        curtain.classList.add("hidden");
+      }
+    }
+
+    window.addEventListener("pageshow", resetCurtainState);
+
+    toggleRoundsBtn?.addEventListener("click", () => {
+      if (!roundsPanel) return;
+      const isHidden = roundsPanel.classList.toggle("hidden");
+      toggleRoundsBtn.setAttribute("aria-expanded", String(!isHidden));
+    });
+
+    resetRoundsBtn?.addEventListener("click", () => {
+      state.rounds = [...DEFAULT_INDICATOR_IDS];
+      render();
+    });
+
+    for (const btn of indicatorBtns) {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.indicatorOption as IndicatorId;
+        const idx = state.rounds.indexOf(id);
+        if (idx >= 0) {
+          state.rounds.splice(idx, 1);
+        } else if (state.rounds.length < 6) {
+          state.rounds.push(id);
+        } else {
+          state.rounds.shift();
+          state.rounds.push(id);
+        }
+        render();
+      });
+    }
+
+    startBtn?.addEventListener("click", (e) => {
+      const blueM = state.blue ? bySlug.get(state.blue) : null;
+      const redM = state.red ? bySlug.get(state.red) : null;
+      if (
+        !blueM ||
+        !redM ||
+        blueM.slug === redM.slug ||
+        state.rounds.length !== 6 ||
+        launching ||
+        !curtain
+      )
+        return;
+
+      e.preventDefault();
+      launching = true;
+      const targetHref = buildDuelHref(blueM.slug, redM.slug);
+
+      populateCurtain(
+        curtain,
+        {
+          avatar: blueM.avatar,
+          shortName: blueM.shortName,
+          period: blueM.period,
+        },
+        { avatar: redM.avatar, shortName: redM.shortName, period: redM.period },
+      );
+
+      playCurtainClose(curtain, () => {
+        try {
+          sessionStorage.setItem("duelo_from_curtain", "1");
+        } catch {}
+        window.location.assign(targetHref);
+      });
+    });
+
+    for (const m of mandates) {
+      m.el.addEventListener("click", () => selectMandate(m.slug));
+      m.el.addEventListener("keydown", (e) => {
+        const cols =
+          window.innerWidth >= 1024 ? 6 : window.innerWidth >= 640 ? 3 : 2;
+        let next = -1;
+        if (e.key === "ArrowRight") next = (m.index + 1) % mandates.length;
+        else if (e.key === "ArrowLeft")
+          next = (m.index - 1 + mandates.length) % mandates.length;
+        else if (e.key === "ArrowDown")
+          next = (m.index + cols) % mandates.length;
+        else if (e.key === "ArrowUp")
+          next = (m.index - cols + mandates.length) % mandates.length;
+        else if (e.key === "Escape") {
+          if (state[state.activeSlot]) {
+            state[state.activeSlot] = null;
+          } else {
+            state.blue = null;
+            state.red = null;
+            state.activeSlot = "blue";
+          }
+          render();
+          return;
+        }
+        if (next >= 0) {
+          e.preventDefault();
+          mandates[next]?.el.focus();
+        }
+      });
+    }
+
+    render();
+  }
+</script>

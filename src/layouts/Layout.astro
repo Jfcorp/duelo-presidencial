@@ -1,12 +1,32 @@
+---
+import "../styles/global.css";
+
+interface Props {
+	title?: string;
+	description?: string;
+}
+
+const {
+	title = "Duelo Presidencial — ¿A quién le rindió más tu plata?",
+	description = "Duelo Presidencial — ¿A quién le rindió más tu plata?",
+} = Astro.props;
+---
+
 <!doctype html>
-<html lang="en">
+<html lang="es-CO">
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width" />
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 		<link rel="icon" href="/favicon.ico" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro Basics</title>
+		<meta name="description" content={description} />
+		<title>{title}</title>
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link
+			href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Barlow+Condensed:wght@500;700;800&display=swap"
+			rel="stylesheet"
+		/>
 	</head>
 	<body>
 		<slot />

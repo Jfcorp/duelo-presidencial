@@ -1,0 +1,102 @@
+---
+interface Props {
+  slot: "blue" | "red";
+  defaultActive?: boolean;
+}
+
+const { slot, defaultActive = false } = Astro.props;
+const isBlue = slot === "blue";
+const label = isBlue ? "ESQUINA AZUL" : "ESQUINA ROJA";
+const accentColorClass = isBlue
+  ? "border-[var(--blue)]/75 text-[var(--blue)]/75"
+  : "border-[var(--red)]/75 text-[var(--red)]/75";
+const headerBgClass = isBlue ? "bg-[var(--blue)]" : "bg-[var(--red)]";
+const sunburstClass = isBlue ? "ring-sunburst-blue" : "ring-sunburst-red";
+---
+
+<button
+  type="button"
+  data-slot-trigger={slot}
+  aria-pressed={defaultActive ? "true" : "false"}
+  class="group flex w-full flex-col items-center text-center focus-visible:outline-none"
+>
+  <!-- Avatar Area (fixed height so there is zero layout shift) -->
+  <div class="relative flex h-52 w-full items-end justify-center sm:h-60 md:h-64">
+    <!-- Empty State -->
+    <div
+      data-slot-empty={slot}
+      class:list={[
+        "mb-8 flex h-24 w-24 items-center justify-center rounded-full border-[4px] border-dashed sm:h-28 sm:w-28",
+        accentColorClass,
+      ]}
+    >
+      <span class="font-display text-5xl leading-none select-none">?</span>
+    </div>
+
+    <!-- Filled State -->
+    <div
+      data-slot-filled={slot}
+      class="relative hidden h-full w-full items-end justify-center"
+    >
+      <div
+        class:list={[
+          "absolute bottom-0 left-1/2 h-44 w-44 -translate-x-1/2 rounded-full border-[3px] border-[var(--ink)] sm:h-52 sm:w-52 md:h-56 md:w-56",
+          sunburstClass,
+        ]}
+      ></div>
+      <img
+        src=""
+        alt=""
+        data-slot-portrait={slot}
+        class="relative z-10 h-52 w-44 select-none object-contain object-bottom sm:h-60 sm:w-48 md:h-64 md:w-52"
+      />
+    </div>
+  </div>
+
+  <!-- Nameplate (fixed min-height so empty and filled states match height) -->
+  <div
+    data-slot-plate={slot}
+    class="poster-dashed relative z-20 flex min-h-[126px] w-full flex-col transition-shadow duration-150 sm:min-h-[136px]"
+  >
+    <div
+      class:list={[
+        "flex items-center justify-center gap-2 px-3 py-1",
+        headerBgClass,
+      ]}
+    >
+      <span class="font-display text-xs tracking-wider text-white uppercase sm:text-sm">
+        {label}
+      </span>
+      <span
+        class="poster-badge hidden bg-[var(--cream)] text-[var(--ink)]"
+        data-slot-incumbent={slot}
+      >
+        EN CURSO
+      </span>
+    </div>
+
+    <div
+      data-slot-plate-empty={slot}
+      class="flex flex-1 items-center justify-center px-3 py-2"
+    >
+      <p class="font-display text-base text-[#5c6f94] sm:text-lg">
+        Elige un presidente
+      </p>
+    </div>
+
+    <div
+      data-slot-plate-filled={slot}
+      class="hidden flex-1 flex-col items-center justify-center px-3 py-2"
+    >
+      <p
+        class="w-full truncate font-display text-xl leading-tight text-[var(--ink)] sm:text-2xl"
+        data-slot-name={slot}
+      ></p>
+      <p
+        class="mt-0.5 font-sans text-sm font-extrabold text-[var(--ink)]"
+        data-slot-period={slot}
+      ></p>
+      <p class="poster-pill mt-1.5" data-slot-party={slot}></p>
+    </div>
+  </div>
+</button>

@@ -1,0 +1,25 @@
+---
+interface Props {
+	items?: string[];
+}
+
+const {
+	items = [
+		"VELADA CIUDADANA · COLOMBIA 1982 – PRESENTE",
+		"12 MANDATOS · DATOS OFICIALES DANE · BANREP · MINHACIENDA",
+		"ELIGE DOS GOBIERNOS Y COMPARA RESULTADOS NETOS",
+	],
+} = Astro.props;
+
+const line = items.join("  ★  ");
+---
+
+<div
+	class="w-full overflow-hidden border-b-[3px] border-[var(--ink)] bg-[var(--ink)] py-2 text-[var(--paper)]"
+	aria-label="Cinta informativa"
+>
+	<div class="ticker-track font-sans text-[15px] font-extrabold tracking-[0.06em] uppercase">
+		<span class="pr-10">{line}</span>
+		<span class="pr-10" aria-hidden="true">{line}</span>
+	</div>
+</div>

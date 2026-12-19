@@ -1,0 +1,55 @@
+---
+interface Props {
+	hidden?: boolean;
+}
+
+const { hidden = false } = Astro.props;
+---
+
+<div
+	class:list={["curtain-root", hidden && "hidden"]}
+	data-duel-curtain
+	role="presentation"
+	aria-hidden="true"
+>
+	<!-- Left (Blue Corner) Panel -->
+	<div class="curtain-panel curtain-panel-l">
+		<div class="curtain-rays"><div class="ring-sunburst-blue"></div></div>
+		<img class="curtain-avatar" src="" alt="" data-curtain-avatar="blue" />
+		<div class="curtain-plate poster-box-sm px-3 py-1.5 sm:px-4 sm:py-2">
+			<p class="font-display text-2xl leading-none text-[var(--ink)] sm:text-4xl" data-curtain-name="blue"></p>
+			<p class="mt-0.5 font-sans text-sm font-extrabold text-[var(--ink)] sm:text-lg" data-curtain-period="blue"></p>
+		</div>
+	</div>
+
+	<!-- Right (Red Corner) Panel -->
+	<div class="curtain-panel curtain-panel-r">
+		<div class="curtain-rays"><div class="ring-sunburst-red"></div></div>
+		<img class="curtain-avatar" src="" alt="" data-curtain-avatar="red" />
+		<div class="curtain-plate poster-box-sm px-3 py-1.5 sm:px-4 sm:py-2">
+			<p class="font-display text-2xl leading-none text-[var(--ink)] sm:text-4xl" data-curtain-name="red"></p>
+			<p class="mt-0.5 font-sans text-sm font-extrabold text-[var(--ink)] sm:text-lg" data-curtain-period="red"></p>
+		</div>
+	</div>
+
+	<!-- Lightning Crack (exact centerline matching interlocking clip-paths) -->
+	<svg class="curtain-crack" viewBox="0 0 100 100" preserveAspectRatio="none">
+		<path
+			stroke="#0a2a6b"
+			stroke-width="10"
+			d="M50 0 L46 14 L53 28 L47 42 L54 56 L47 70 L53 84 L50 100"
+		/>
+		<path
+			stroke="#ffd23f"
+			stroke-width="4"
+			d="M50 0 L46 14 L53 28 L47 42 L54 56 L47 70 L53 84 L50 100"
+		/>
+	</svg>
+
+	<!-- Giant VS Slam Emblem -->
+	<div class="curtain-vs">
+		<div class="curtain-vs-inner font-display text-[var(--red)] select-none">
+			<span class="curtain-vs-text">VS</span>
+		</div>
+	</div>
+</div>

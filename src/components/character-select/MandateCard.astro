@@ -1,0 +1,57 @@
+---
+import type { MandateSummary } from "../../data/mandates";
+
+interface Props {
+	mandate: MandateSummary;
+	index: number;
+}
+
+const { mandate: m, index } = Astro.props;
+---
+
+<button
+	type="button"
+	role="gridcell"
+	data-mandate-card
+	data-slug={m.slug}
+	data-name={m.name}
+	data-short-name={m.shortName}
+	data-period={m.period}
+	data-incumbent={m.isIncumbent ? "true" : "false"}
+	data-variant={m.silhouetteVariant}
+	data-portrait={m.portraitSrc}
+	data-avatar={m.avatarSrc ?? m.portraitSrc}
+	data-party={m.party}
+	data-index={index}
+	aria-pressed="false"
+	class="group relative flex min-h-[188px] flex-col justify-between overflow-hidden border border-[var(--ink)] bg-[var(--paper)] p-0 text-left transition-colors focus-visible:z-10 sm:min-h-[210px]"
+>
+	<img
+		src={m.portraitSrc}
+		alt=""
+		aria-hidden="true"
+		loading="lazy"
+		class="absolute inset-0 h-full w-full object-cover object-top grayscale opacity-55 transition-all duration-200 group-hover:scale-105 group-hover:grayscale-0 group-hover:opacity-100 group-focus-visible:scale-105 group-focus-visible:grayscale-0 group-focus-visible:opacity-100 group-aria-pressed:grayscale-0 group-aria-pressed:opacity-100"
+	/>
+
+	<div class="relative z-10 flex w-full items-start justify-between gap-1 p-1.5">
+		<span
+			class="poster-badge hidden text-white"
+			data-card-corner
+		/>
+		{m.isIncumbent && (
+			<span class="poster-badge ml-auto bg-[var(--cream)] text-[var(--ink)]">
+				EN CURSO
+			</span>
+		)}
+	</div>
+
+	<div class="relative z-10 mt-auto w-full border-t-2 border-[var(--ink)] bg-[var(--paper)]/95 px-2 py-1.5 text-center transition-colors group-hover:bg-[var(--cream)]">
+		<p class="truncate font-display text-xs leading-tight text-[var(--ink)] sm:text-sm">
+			{m.shortName}
+		</p>
+		<p class="mt-0.5 font-sans text-[11px] font-extrabold leading-none text-[var(--ink)]">
+			{m.period}
+		</p>
+	</div>
+</button>

@@ -1,5 +1,5 @@
 {
-  "name": "presi-combat",
+  "name": "Duelo Presidencial",
   "type": "module",
   "version": "0.0.1",
   "engines": {
@@ -12,6 +12,9 @@
     "astro": "astro"
   },
   "dependencies": {
-    "astro": "^7.5.2"
+    "@tailwindcss/vite": "^4.3.5",
+    "astro": "^7.5.2",
+    "gsap": "^3.15.1",
+    "tailwindcss": "^4.3.5"
   }
 }
