@@ -188,3 +188,11 @@ export const MANDATES: MandateSummary[] = [
     party: "Defensores de la Patria",
   },
 ];
+
+export function getChampionAvatarSrc(mandate: MandateSummary): string {
+  return mandate.avatarSrc ?? mandate.portraitSrc;
+}
+
+export function getMandateBySlug(slug: string): MandateSummary | undefined {
+  return MANDATES.find((m) => m.slug === slug);
+}
