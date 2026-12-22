@@ -175,8 +175,8 @@ describe("getIndicatorRanking", () => {
 
 	it("excludes espriella-2026 from desempleo ranking in full mode and includes it in equal-window mode", () => {
 		const fullDesempleo = getIndicatorRanking("desempleo", "full");
-		assert.equal(fullDesempleo.ranked.length, 6);
-		assert.equal(fullDesempleo.unavailable.length, 6);
+		assert.equal(fullDesempleo.ranked.length, 11);
+		assert.equal(fullDesempleo.unavailable.length, 1);
 		assert.ok(fullDesempleo.unavailable.some((u) => u.mandate.slug === "espriella-2026"));
 
 		const equalDesempleo = getIndicatorRanking("desempleo", "equal-window");

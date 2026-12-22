@@ -102,8 +102,14 @@ function makeSeriesEntry(
 export const ANNUAL_SERIES: Record<MandateSlug, Record<SeriesIndicatorId, AnnualSeriesEntry>> = {
 	"betancur-1982": {
 		inflacion: makeSeriesEntry("betancur-1982", "inflacion", [16.64, 18.28, 22.45, 20.95]),
-		desempleo: makeSeriesEntry("betancur-1982", "desempleo", [null, null, null, null]),
-		pib: makeSeriesEntry("betancur-1982", "pib", [null, null, null, null]),
+		desempleo: makeSeriesEntry("betancur-1982", "desempleo", [null, 13.4, 14.1, 14.1], {
+			methodologyNote:
+				"Serie histórica ENH 7 áreas metropolitanas; la medición unificada inicia en 1984 (13,4%).",
+		}),
+		pib: makeSeriesEntry("betancur-1982", "pib", [null, null, 3.1, 5.8], {
+			methodologyNote:
+				"Años 1985–1986 de Cuentas Nacionales empalmadas DANE/BanRep; 1983–1984 varían según año base y se omiten.",
+		}),
 		dolar: makeSeriesEntry("betancur-1982", "dolar", [null, null, null, 194.3], {
 			methodologyNote:
 				"Años 1–3 sin cierre diario TRM (creada en 1991); año 4 muestra la tasa oficial promedio anual de 1986 ($194,30).",
@@ -116,8 +122,8 @@ export const ANNUAL_SERIES: Record<MandateSlug, Record<SeriesIndicatorId, Annual
 	},
 	"barco-1986": {
 		inflacion: makeSeriesEntry("barco-1986", "inflacion", [24.02, 28.12, 26.12, 32.36]),
-		desempleo: makeSeriesEntry("barco-1986", "desempleo", [null, null, null, null]),
-		pib: makeSeriesEntry("barco-1986", "pib", [null, null, null, null]),
+		desempleo: makeSeriesEntry("barco-1986", "desempleo", [13.5, 12.8, 11.0, 10.3]),
+		pib: makeSeriesEntry("barco-1986", "pib", [5.4, 4.1, 3.4, 4.3]),
 		dolar: makeSeriesEntry("barco-1986", "dolar", [null, null, null, 502.4], {
 			methodologyNote:
 				"Años 1–3 sin serie diaria comparable en este corte; año 4 muestra la tasa oficial promedio anual de 1990 ($502,40).",
@@ -130,7 +136,7 @@ export const ANNUAL_SERIES: Record<MandateSlug, Record<SeriesIndicatorId, Annual
 	},
 	"gaviria-1990": {
 		inflacion: makeSeriesEntry("gaviria-1990", "inflacion", [26.82, 25.13, 22.6, 22.59]),
-		desempleo: makeSeriesEntry("gaviria-1990", "desempleo", [null, null, null, null]),
+		desempleo: makeSeriesEntry("gaviria-1990", "desempleo", [9.8, 9.2, 7.8, 7.9]),
 		pib: makeSeriesEntry("gaviria-1990", "pib", [2.0, 4.4, 5.9, 5.1], {
 			status: "methodology-break",
 			methodologyNote:
@@ -148,7 +154,7 @@ export const ANNUAL_SERIES: Record<MandateSlug, Record<SeriesIndicatorId, Annual
 	},
 	"samper-1994": {
 		inflacion: makeSeriesEntry("samper-1994", "inflacion", [19.46, 21.63, 17.68, 16.7]),
-		desempleo: makeSeriesEntry("samper-1994", "desempleo", [null, null, null, null]),
+		desempleo: makeSeriesEntry("samper-1994", "desempleo", [8.7, 12.0, 12.1, 15.4]),
 		pib: makeSeriesEntry("samper-1994", "pib", [5.2, 2.1, 3.4, 0.6]),
 		dolar: makeSeriesEntry("samper-1994", "dolar", [null, null, null, 1364.9], {
 			methodologyNote:
@@ -162,7 +168,7 @@ export const ANNUAL_SERIES: Record<MandateSlug, Record<SeriesIndicatorId, Annual
 	},
 	"pastrana-1998": {
 		inflacion: makeSeriesEntry("pastrana-1998", "inflacion", [9.23, 8.75, 7.65, 6.99]),
-		desempleo: makeSeriesEntry("pastrana-1998", "desempleo", [null, null, null, null]),
+		desempleo: makeSeriesEntry("pastrana-1998", "desempleo", [19.5, 20.1, 17.8, 15.6]),
 		pib: makeSeriesEntry("pastrana-1998", "pib", [-4.2, 2.9, 1.4, 1.5]),
 		dolar: makeSeriesEntry("pastrana-1998", "dolar", [null, null, null, 2670.61], {
 			methodologyNote:

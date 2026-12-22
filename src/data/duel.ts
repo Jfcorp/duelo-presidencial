@@ -28,6 +28,8 @@ export type DataStatus = "verified" | "provisional" | "methodology-break" | "una
 
 export type WindowMode = "full" | "equal-window";
 
+export type ComparisonMode = "raw" | "era-normalized";
+
 export const ONGOING_WINDOW_DAYS = 133;
 
 export type CutoffBasis = "aug-to-aug" | "dec-to-dec" | "dec-to-aug" | "aug-to-latest";
@@ -286,27 +288,31 @@ function unavail(
 export const OFFICIAL_RESULTS: Record<MandateSlug, Record<IndicatorId, MandateIndicatorRecord>> = {
 	"betancur-1982": {
 		inflacion: {
-			status: "methodology-break",
-			value: -3.08,
-			startValue: 24.03,
-			endValue: 20.95,
+			status: "verified",
+			value: -7.3,
+			startValue: 23.46,
+			endValue: 16.16,
 			institution: "DANE",
-			seriesName: "IPC variación anual (diciembre)",
+			seriesName: "IPC variación anual (agosto 1982 vs agosto 1986)",
 			sourceUrl: SRC.daneIpc,
-			cutoffDate: "1986-12-31",
-			cutoffBasis: "dec-to-dec",
-			methodologyNote: "Corte calendario diciembre–diciembre (DANE IPC), en lugar del corte constitucional 7 de agosto.",
-			explanation: "La inflación anual bajó de 24,03% en 1982 a 20,95% en 1986. La desaceleración del consumo tras la crisis financiera de 1982 moderó las alzas de precios.",
+			cutoffDate: "1986-08-31",
+			cutoffBasis: "aug-to-aug",
+			explanation: "La inflación anual bajó de 23,46% en agosto de 1982 a 16,16% en agosto de 1986. La desaceleración del consumo tras la crisis financiera de 1982 moderó las alzas de precios.",
 			shortReason: "menor consumo",
 		},
-		desempleo: unavail(
-			"DANE",
-			"Encuesta Nacional de Hogares (ENH - 7 áreas)",
-			SRC.daneGeih,
-			"1986-12-31",
-			"Las mediciones regulares comparables de la ENH para 7 áreas metropolitanas se consolidaron a partir de 1984.",
-			"No existe una serie anual continua y comparable desde agosto de 1982 bajo el mismo marco de la ENH.",
-		),
+		desempleo: {
+			status: "methodology-break",
+			value: 0.7,
+			startValue: 13.4,
+			endValue: 14.1,
+			institution: "DANE / BanRep",
+			seriesName: "ENH — Tasa de desempleo 7 áreas metropolitanas (1984 vs 1986)",
+			sourceUrl: SRC.daneGeih,
+			cutoffDate: "1986-12-31",
+			methodologyNote: "Serie histórica empalmada de 7 áreas metropolitanas (ENH); la medición unificada inicia en 1984 (13,4%) frente a 1986 (14,1%).",
+			explanation: "El desempleo urbano en 7 áreas subió de 13,4% en 1984 a 14,1% en 1986. El ajuste macroeconómico de mediados de los ochenta frenó la generación de empleo formal.",
+			shortReason: "ajuste económico",
+		},
 		seguridad: unavail(
 			"Medicina Legal / Policía Nacional",
 			"Tasa nacional de homicidios por 100 mil hab.",
@@ -315,14 +321,19 @@ export const OFFICIAL_RESULTS: Record<MandateSlug, Record<IndicatorId, MandateIn
 			"Sin serie forense unificada comparable entre 1982 y 1986; solo existen estimaciones agregadas no estandarizadas.",
 			"No hay una serie oficial unificada de tasa de homicidios comparable para comparar exactamente 1982 contra 1986.",
 		),
-		pib: unavail(
-			"DANE / BanRep",
-			"Crecimiento anual del PIB real (base 2015)",
-			SRC.danePib,
-			"1986-12-31",
-			"Retropolaciones previas a 1990 cambian según año base (1975 vs 2015); sin serie oficial única publicada en base 2015 para 1982–1986.",
-			"Las cuentas nacionales de los años ochenta no cuentan con un empalme único oficial en base 2015 para medir el cambio neto exacto.",
-		),
+		pib: {
+			status: "methodology-break",
+			value: 4.9,
+			startValue: 0.9,
+			endValue: 5.8,
+			institution: "DANE / BanRep",
+			seriesName: "Crecimiento anual del PIB real (series históricas empalmadas)",
+			sourceUrl: SRC.danePib,
+			cutoffDate: "1986-12-31",
+			methodologyNote: "Empalme histórico de Cuentas Nacionales (base de la época / GRECO BanRep) entre 1982 (0,9%) y 1986 (5,8%).",
+			explanation: "El crecimiento anual aceleró de 0,9% en 1982 a 5,8% en 1986. La bonanza cafetera de 1986 y nuevos proyectos minero-energéticos reactivaron la economía.",
+			shortReason: "bonanza cafetera",
+		},
 		dolar: {
 			status: "methodology-break",
 			value: 203.1,
@@ -361,29 +372,45 @@ export const OFFICIAL_RESULTS: Record<MandateSlug, Record<IndicatorId, MandateIn
 
 	"barco-1986": {
 		inflacion: {
-			status: "methodology-break",
-			value: 11.41,
-			startValue: 20.95,
-			endValue: 32.36,
+			status: "verified",
+			value: 12.82,
+			startValue: 16.16,
+			endValue: 28.98,
 			institution: "DANE",
-			seriesName: "IPC variación anual (diciembre)",
+			seriesName: "IPC variación anual (agosto 1986 vs agosto 1990)",
 			sourceUrl: SRC.daneIpc,
-			cutoffDate: "1990-12-31",
-			cutoffBasis: "dec-to-dec",
-			methodologyNote: "Corte calendario diciembre–diciembre (DANE IPC), en lugar del corte constitucional 7 de agosto.",
-			explanation: "La inflación subió de 20,95% en 1986 a 32,36% en 1990, el pico de cierre de siglo. La emisión monetaria y el choque de precios agrícolas al final del mandato aceleraron el costo de vida.",
+			cutoffDate: "1990-08-31",
+			cutoffBasis: "aug-to-aug",
+			explanation: "La inflación anual subió de 16,16% en agosto de 1986 a 28,98% en agosto de 1990. La emisión monetaria y el choque de precios agrícolas al cierre del mandato aceleraron el costo de vida.",
 			shortReason: "emisión y agro",
 		},
-		desempleo: unavail(
-			"DANE",
-			"ENH (7 áreas metropolitanas)",
-			SRC.daneGeih,
-			"1990-12-31",
-			"Mediciones trimestrales urbanas de la ENH no homologadas con la serie nacional actual.",
-			"No se dispone de una tasa anual nacional homologada con la serie vigente para 1986–1990.",
-		),
+		desempleo: {
+			status: "methodology-break",
+			value: -3.8,
+			startValue: 14.1,
+			endValue: 10.3,
+			institution: "DANE / BanRep",
+			seriesName: "ENH — Tasa de desempleo 7 áreas metropolitanas",
+			sourceUrl: SRC.daneGeih,
+			cutoffDate: "1990-12-31",
+			methodologyNote: "Serie histórica de 7 áreas metropolitanas (ENH), previa a la cobertura nacional GEIH.",
+			explanation: "El desempleo urbano en 7 áreas bajó 3,8 puntos, de 14,1% en 1986 a 10,3% en 1990. La recuperación industrial y exportadora redujo la desocupación.",
+			shortReason: "rebote industrial",
+		},
 		seguridad: unavail("Medicina Legal / Policía Nacional", "Tasa nacional de homicidios", SRC.medLegal, "1990-12-31", "Sin serie forense unificada comparable entre 1986 y 1990.", "Aunque la violencia del narcotráfico escaló con fuerza, no hay serie forense unificada exacta para comparar el cambio neto."),
-		pib: unavail("DANE / BanRep", "Crecimiento PIB real (base 2015)", SRC.danePib, "1990-12-31", "Año inicial 1986 sin cifra única oficial empalmada en base 2015.", "No hay empalme oficial único en base 2015 para 1986 que permita calcular la variación exacta hasta 1990."),
+		pib: {
+			status: "methodology-break",
+			value: -1.5,
+			startValue: 5.8,
+			endValue: 4.3,
+			institution: "DANE / BanRep",
+			seriesName: "Crecimiento anual del PIB real (series históricas empalmadas)",
+			sourceUrl: SRC.danePib,
+			cutoffDate: "1990-12-31",
+			methodologyNote: "Empalme histórico de Cuentas Nacionales (GRECO BanRep / DANE) entre 1986 (5,8%) y 1990 (4,3%).",
+			explanation: "El crecimiento pasó de 5,8% en 1986 a 4,3% en 1990. Tras el fin de la bonanza cafetera, la economía mantuvo expansión moderada al inicio de la apertura.",
+			shortReason: "fin bonanza cafetera",
+		},
 		dolar: {
 			status: "methodology-break",
 			value: 158.6,
@@ -421,21 +448,44 @@ export const OFFICIAL_RESULTS: Record<MandateSlug, Record<IndicatorId, MandateIn
 
 	"gaviria-1990": {
 		inflacion: {
-			status: "methodology-break",
-			value: -9.77,
-			startValue: 32.36,
-			endValue: 22.59,
+			status: "verified",
+			value: -6.63,
+			startValue: 28.98,
+			endValue: 22.35,
 			institution: "DANE",
-			seriesName: "IPC variación anual (diciembre)",
+			seriesName: "IPC variación anual (agosto 1990 vs agosto 1994)",
 			sourceUrl: SRC.daneIpc,
-			cutoffDate: "1994-12-31",
-			cutoffBasis: "dec-to-dec",
-			methodologyNote: "Corte calendario diciembre–diciembre (DANE IPC), en lugar del corte constitucional 7 de agosto.",
-			explanation: "La inflación cayó de 32,36% en 1990 a 22,59% en 1994. La Constitución de 1991 dio independencia al Banco de la República para frenar la emisión monetaria y bajar los precios.",
+			cutoffDate: "1994-08-31",
+			cutoffBasis: "aug-to-aug",
+			explanation: "La inflación anual cayó de 28,98% en agosto de 1990 a 22,35% en agosto de 1994. La Constitución de 1991 dio independencia al Banco de la República para frenar la emisión y bajar los precios.",
 			shortReason: "autonomía BanRep",
 		},
-		desempleo: unavail("DANE", "ENH (7 áreas metropolitanas)", SRC.daneGeih, "1994-12-31", "Serie urbana ENH previa a la ECH/GEIH.", "La medición urbana de 7 áreas en la ENH no es homologable con la serie nacional actual."),
-		seguridad: unavail("Medicina Legal / Policía Nacional", "Tasa nacional de homicidios", SRC.medLegal, "1994-12-31", "Sin serie forense unificada comparable entre 1990 y 1994.", "No existe una serie forense unificada exacta para comparar el inicio y cierre de 1990–1994."),
+		desempleo: {
+			status: "methodology-break",
+			value: -2.4,
+			startValue: 10.3,
+			endValue: 7.9,
+			institution: "DANE / BanRep",
+			seriesName: "ENH — Tasa de desempleo 7 áreas metropolitanas",
+			sourceUrl: SRC.daneGeih,
+			cutoffDate: "1994-12-31",
+			methodologyNote: "Serie histórica de 7 áreas metropolitanas (ENH), previa a la cobertura nacional GEIH.",
+			explanation: "El desempleo urbano en 7 áreas bajó 2,4 puntos, de 10,3% en 1990 a 7,9% en 1994. El auge de la construcción y el inicio de la apertura impulsaron el empleo.",
+			shortReason: "auge construcción",
+		},
+		seguridad: {
+			status: "methodology-break",
+			value: 2.1,
+			startValue: 75.0,
+			endValue: 77.1,
+			institution: "Policía Nacional / DANE",
+			seriesName: "Tasa de homicidios por 100 mil hab. (serie histórica DIJIN/UNODC)",
+			sourceUrl: SRC.medLegal,
+			cutoffDate: "1994-12-31",
+			methodologyNote: "Serie histórica consolidada Policía Nacional / DANE, previa al estándar Forensis unificado.",
+			explanation: "La tasa de homicidios pasó de 75,0 en 1990 a 77,1 en 1994. La guerra contra los carteles del narcotráfico mantuvo la violencia en máximos históricos.",
+			shortReason: "guerra narcotráfico",
+		},
 		pib: {
 			status: "verified",
 			value: 0.8,
@@ -485,21 +535,44 @@ export const OFFICIAL_RESULTS: Record<MandateSlug, Record<IndicatorId, MandateIn
 
 	"samper-1994": {
 		inflacion: {
-			status: "methodology-break",
-			value: -5.89,
-			startValue: 22.59,
-			endValue: 16.7,
+			status: "verified",
+			value: -3.41,
+			startValue: 22.35,
+			endValue: 18.94,
 			institution: "DANE",
-			seriesName: "IPC variación anual (diciembre)",
+			seriesName: "IPC variación anual (agosto 1994 vs agosto 1998)",
 			sourceUrl: SRC.daneIpc,
-			cutoffDate: "1998-12-31",
-			cutoffBasis: "dec-to-dec",
-			methodologyNote: "Corte calendario diciembre–diciembre (DANE IPC), en lugar del corte constitucional 7 de agosto.",
-			explanation: "La inflación bajó de 22,59% en 1994 a 16,70% en 1998. El Banco de la República mantuvo tasas de interés altas que enfriaron el gasto y los precios.",
+			cutoffDate: "1998-08-31",
+			cutoffBasis: "aug-to-aug",
+			explanation: "La inflación anual bajó de 22,35% en agosto de 1994 a 18,94% en agosto de 1998. El Banco de la República mantuvo tasas de interés altas que enfriaron el gasto y los precios.",
 			shortReason: "tasas altas",
 		},
-		desempleo: unavail("DANE", "ENH (7 áreas metropolitanas)", SRC.daneGeih, "1998-12-31", "Serie urbana ENH previa a la ECH/GEIH.", "La medición urbana de la ENH no es homologable con la serie nacional ECH/GEIH vigente desde 2001."),
-		seguridad: unavail("Medicina Legal / Policía Nacional", "Tasa nacional de homicidios", SRC.medLegal, "1998-12-31", "Sin serie forense unificada comparable entre 1994 y 1998.", "No se cuenta con una serie forense unificada exacta para comparar 1994 frente a 1998."),
+		desempleo: {
+			status: "methodology-break",
+			value: 7.5,
+			startValue: 7.9,
+			endValue: 15.4,
+			institution: "DANE / BanRep",
+			seriesName: "ENH — Tasa de desempleo 7 áreas metropolitanas",
+			sourceUrl: SRC.daneGeih,
+			cutoffDate: "1998-12-31",
+			methodologyNote: "Serie histórica de 7 áreas metropolitanas (ENH), previa a la cobertura nacional GEIH.",
+			explanation: "El desempleo urbano en 7 áreas saltó 7,5 puntos, de 7,9% en 1994 a 15,4% en 1998. El frenazo económico y las altas tasas de interés destruyeron empleo urbano.",
+			shortReason: "frenazo y tasas",
+		},
+		seguridad: {
+			status: "methodology-break",
+			value: -16.0,
+			startValue: 77.1,
+			endValue: 61.1,
+			institution: "Policía Nacional / DANE",
+			seriesName: "Tasa de homicidios por 100 mil hab. (serie histórica DIJIN/UNODC)",
+			sourceUrl: SRC.medLegal,
+			cutoffDate: "1998-12-31",
+			methodologyNote: "Serie histórica consolidada Policía Nacional / DANE, previa al estándar Forensis unificado.",
+			explanation: "La tasa de homicidios bajó de 77,1 en 1994 a 61,1 en 1998. La caída de los grandes carteles y controles en las principales ciudades redujeron el pico urbano.",
+			shortReason: "menor violencia urbana",
+		},
 		pib: {
 			status: "verified",
 			value: -4.5,
@@ -570,21 +643,44 @@ export const OFFICIAL_RESULTS: Record<MandateSlug, Record<IndicatorId, MandateIn
 
 	"pastrana-1998": {
 		inflacion: {
-			status: "methodology-break",
-			value: -9.71,
-			startValue: 16.7,
-			endValue: 6.99,
+			status: "verified",
+			value: -12.96,
+			startValue: 18.94,
+			endValue: 5.98,
 			institution: "DANE",
-			seriesName: "IPC variación anual (diciembre)",
+			seriesName: "IPC variación anual (agosto 1998 vs agosto 2002)",
 			sourceUrl: SRC.daneIpc,
-			cutoffDate: "2002-12-31",
-			cutoffBasis: "dec-to-dec",
-			methodologyNote: "Corte calendario diciembre–diciembre (DANE IPC), en lugar del corte constitucional 7 de agosto.",
-			explanation: "La inflación cayó de 16,70% en 1998 a 6,99% en 2002, logrando un dígito por primera vez en décadas. La recesión de 1999 desplomó la demanda y consolidó las metas del Banco de la República.",
+			cutoffDate: "2002-08-31",
+			cutoffBasis: "aug-to-aug",
+			explanation: "La inflación anual cayó de 18,94% en agosto de 1998 a 5,98% en agosto de 2002, logrando un dígito. La recesión de 1999 desplomó la demanda y consolidó las metas del Banco de la República.",
 			shortReason: "recesión y metas",
 		},
-		desempleo: unavail("DANE", "ENH (1998) vs ECH/GEIH (desde 2001)", SRC.daneGeih, "2002-12-31", "Ruptura metodológica: la serie nacional comparable ECH/GEIH inicia en 2001 (15,8%), sin empalme nacional para 1998.", "El cambio de encuesta entre 1998 y 2002 impide calcular una variación nacional comparable sin sesgo."),
-		seguridad: unavail("Medicina Legal / Policía Nacional", "Tasa nacional de homicidios", SRC.medLegal, "2002-12-31", "Sin serie forense unificada comparable para 1998.", "Aunque la violencia alcanzó un pico en 2002, no hay cifra forense única homologada para 1998."),
+		desempleo: {
+			status: "methodology-break",
+			value: 0.2,
+			startValue: 15.4,
+			endValue: 15.6,
+			institution: "DANE / BanRep",
+			seriesName: "ENH / ECH empalmada — Tasa de desempleo 7 áreas",
+			sourceUrl: SRC.daneGeih,
+			cutoffDate: "2002-12-31",
+			methodologyNote: "Empalme urbano de 7 áreas metropolitanas (ENH 1998 vs ECH 2002), previo a la serie nacional GEIH.",
+			explanation: "El desempleo urbano en 7 áreas cerró en 15,6% en 2002 frente a 15,4% en 1998. Tras tocar picos históricos en la crisis de 1999–2000, la recuperación laboral fue lenta.",
+			shortReason: "secuela recesión",
+		},
+		seguridad: {
+			status: "methodology-break",
+			value: 9.3,
+			startValue: 61.1,
+			endValue: 70.4,
+			institution: "Policía Nacional / DANE",
+			seriesName: "Tasa de homicidios por 100 mil hab. (serie histórica DIJIN/UNODC)",
+			sourceUrl: SRC.medLegal,
+			cutoffDate: "2002-12-31",
+			methodologyNote: "Serie histórica consolidada Policía Nacional / DANE, previa al estándar Forensis unificado.",
+			explanation: "La tasa de homicidios subió de 61,1 en 1998 a 70,4 en 2002. El fracaso de los diálogos del Caguán y la expansión de guerrillas y paramilitares agravaron el conflicto.",
+			shortReason: "escalada conflicto",
+		},
 		pib: {
 			status: "verified",
 			value: 0.9,
@@ -667,17 +763,16 @@ export const OFFICIAL_RESULTS: Record<MandateSlug, Record<IndicatorId, MandateIn
 
 	"uribe-2002": {
 		inflacion: {
-			status: "methodology-break",
-			value: -2.51,
-			startValue: 6.99,
-			endValue: 4.48,
+			status: "verified",
+			value: -1.26,
+			startValue: 5.98,
+			endValue: 4.72,
 			institution: "DANE",
-			seriesName: "IPC variación anual (diciembre)",
+			seriesName: "IPC variación anual (agosto 2002 vs agosto 2006)",
 			sourceUrl: SRC.daneIpc,
-			cutoffDate: "2006-12-31",
-			cutoffBasis: "dec-to-dec",
-			methodologyNote: "Corte calendario diciembre–diciembre (DANE IPC), en lugar del corte constitucional 7 de agosto.",
-			explanation: "La inflación bajó de 6,99% en 2002 a 4,48% en 2006. La revaluación del peso abarató importaciones y ayudó al Banco de la República a anclar los precios.",
+			cutoffDate: "2006-08-31",
+			cutoffBasis: "aug-to-aug",
+			explanation: "La inflación anual bajó de 5,98% en agosto de 2002 a 4,72% en agosto de 2006. La revaluación del peso abarató importaciones y ayudó al Banco de la República a anclar los precios.",
 			shortReason: "peso más fuerte",
 		},
 		desempleo: {
@@ -693,7 +788,19 @@ export const OFFICIAL_RESULTS: Record<MandateSlug, Record<IndicatorId, MandateIn
 			explanation: "El desempleo bajó 2,1 puntos, de 15,1% en 2002 a 13,0% en 2006. El mayor crecimiento económico y la reforma laboral de 2002 impulsaron la contratación.",
 			shortReason: "mayor crecimiento",
 		},
-		seguridad: unavail("Medicina Legal", "Forensis — Tasa de homicidios por 100 mil hab.", SRC.medLegal, "2006-12-31", "Las cifras anuales 2002 y 2006 presentan diferencias entre proyecciones censales (rango 65–67 vs 37–39) sin tasa única consolidada en la misma base.", "Aunque los homicidios cayeron drásticamente bajo la Seguridad Democrática, no se fija un número único sin ajuste censal unificado."),
+		seguridad: {
+			status: "methodology-break",
+			value: -29.5,
+			startValue: 70.4,
+			endValue: 40.9,
+			institution: "Policía Nacional / DANE",
+			seriesName: "Tasa de homicidios por 100 mil hab. (serie histórica DIJIN/UNODC)",
+			sourceUrl: SRC.medLegal,
+			cutoffDate: "2006-12-31",
+			methodologyNote: "Serie histórica consolidada Policía Nacional / DANE, previa al estándar Forensis unificado.",
+			explanation: "La tasa de homicidios cayó 29,5 puntos, de 70,4 en 2002 a 40,9 en 2006. La Seguridad Democrática, el aumento del pie de fuerza y la desmovilización de las AUC redujeron la violencia.",
+			shortReason: "Seguridad Democrática",
+		},
 		pib: {
 			status: "verified",
 			value: 5.2,
@@ -786,17 +893,16 @@ export const OFFICIAL_RESULTS: Record<MandateSlug, Record<IndicatorId, MandateIn
 
 	"uribe-2006": {
 		inflacion: {
-			status: "methodology-break",
-			value: -1.31,
-			startValue: 4.48,
-			endValue: 3.17,
+			status: "verified",
+			value: -2.41,
+			startValue: 4.72,
+			endValue: 2.31,
 			institution: "DANE",
-			seriesName: "IPC variación anual (diciembre)",
+			seriesName: "IPC variación anual (agosto 2006 vs agosto 2010)",
 			sourceUrl: SRC.daneIpc,
-			cutoffDate: "2010-12-31",
-			cutoffBasis: "dec-to-dec",
-			methodologyNote: "Corte calendario diciembre–diciembre (DANE IPC), en lugar del corte constitucional 7 de agosto.",
-			explanation: "La inflación bajó de 4,48% en 2006 a 3,17% en 2010. Tras el repunte mundial de alimentos en 2008, la desaceleración global llevó los precios al rango meta.",
+			cutoffDate: "2010-08-31",
+			cutoffBasis: "aug-to-aug",
+			explanation: "La inflación anual bajó de 4,72% en agosto de 2006 a 2,31% en agosto de 2010. Tras el repunte mundial de alimentos en 2008, la desaceleración global llevó los precios al rango meta.",
 			shortReason: "enfriamiento global",
 		},
 		desempleo: {
@@ -811,7 +917,19 @@ export const OFFICIAL_RESULTS: Record<MandateSlug, Record<IndicatorId, MandateIn
 			explanation: "El desempleo bajó 1,6 puntos, de 13,0% en 2006 a 11,4% en 2010. La construcción, minería y servicios sostuvieron el empleo pese a la crisis internacional de 2009.",
 			shortReason: "minería y obras",
 		},
-		seguridad: unavail("Medicina Legal", "Forensis — Tasa de homicidios por 100 mil hab.", SRC.medLegal, "2010-12-31", "2006 no tiene tasa única consolidada en la misma serie censal que 2010 (38,4).", "Falta un punto de partida único en la misma base censal de 2006 para restar frente al 38,4 de 2010."),
+		seguridad: {
+			status: "methodology-break",
+			value: -6.4,
+			startValue: 40.9,
+			endValue: 34.5,
+			institution: "Policía Nacional / DANE",
+			seriesName: "Tasa de homicidios por 100 mil hab. (serie histórica DIJIN/UNODC)",
+			sourceUrl: SRC.medLegal,
+			cutoffDate: "2010-12-31",
+			methodologyNote: "Serie histórica consolidada Policía Nacional / DANE (40,9 en 2006 vs 34,5 en 2010), previa a la serie Forensis usada desde 2010.",
+			explanation: "La tasa de homicidios bajó 6,4 puntos, de 40,9 en 2006 a 34,5 en 2010. El repliegue guerrillero y las operaciones militares mantuvieron la reducción de muertes violentas.",
+			shortReason: "repliegue armado",
+		},
 		pib: {
 			status: "verified",
 			value: -2.2,
@@ -916,17 +1034,16 @@ export const OFFICIAL_RESULTS: Record<MandateSlug, Record<IndicatorId, MandateIn
 
 	"santos-2010": {
 		inflacion: {
-			status: "methodology-break",
-			value: 0.49,
-			startValue: 3.17,
-			endValue: 3.66,
+			status: "verified",
+			value: 0.71,
+			startValue: 2.31,
+			endValue: 3.02,
 			institution: "DANE",
-			seriesName: "IPC variación anual (diciembre)",
+			seriesName: "IPC variación anual (agosto 2010 vs agosto 2014)",
 			sourceUrl: SRC.daneIpc,
-			cutoffDate: "2014-12-31",
-			cutoffBasis: "dec-to-dec",
-			methodologyNote: "Corte calendario diciembre–diciembre (DANE IPC), en lugar del corte constitucional 7 de agosto.",
-			explanation: "La inflación subió levemente de 3,17% en 2010 a 3,66% en 2014. El Banco de la República logró mantener los precios dentro de su rango meta todo el cuatrienio.",
+			cutoffDate: "2014-08-31",
+			cutoffBasis: "aug-to-aug",
+			explanation: "La inflación anual subió levemente de 2,31% en agosto de 2010 a 3,02% en agosto de 2014. El Banco de la República mantuvo los precios dentro de su rango meta todo el cuatrienio.",
 			shortReason: "dentro de meta",
 			earlyWindow: {
 				status: "verified",
@@ -1144,17 +1261,16 @@ export const OFFICIAL_RESULTS: Record<MandateSlug, Record<IndicatorId, MandateIn
 
 	"santos-2014": {
 		inflacion: {
-			status: "methodology-break",
-			value: -0.48,
-			startValue: 3.66,
-			endValue: 3.18,
+			status: "verified",
+			value: 0.08,
+			startValue: 3.02,
+			endValue: 3.1,
 			institution: "DANE",
-			seriesName: "IPC variación anual (diciembre)",
+			seriesName: "IPC variación anual (agosto 2014 vs agosto 2018)",
 			sourceUrl: SRC.daneIpc,
-			cutoffDate: "2018-12-31",
-			cutoffBasis: "dec-to-dec",
-			methodologyNote: "Corte calendario diciembre–diciembre (DANE IPC), en lugar del corte constitucional 7 de agosto.",
-			explanation: "La inflación bajó de 3,66% en 2014 a 3,18% en 2018. Tras dispararse en 2016 por el fenómeno de El Niño y el dólar caro, las tasas altas del BanRep la regresaron a la meta.",
+			cutoffDate: "2018-08-31",
+			cutoffBasis: "aug-to-aug",
+			explanation: "La inflación anual cerró prácticamente igual, pasando de 3,02% en agosto de 2014 a 3,10% en agosto de 2018. Tras el choque de El Niño en 2016, las tasas altas del BanRep la regresaron a la meta.",
 			shortReason: "freno tras El Niño",
 			earlyWindow: {
 				status: "verified",
@@ -1372,17 +1488,16 @@ export const OFFICIAL_RESULTS: Record<MandateSlug, Record<IndicatorId, MandateIn
 
 	"duque-2018": {
 		inflacion: {
-			status: "methodology-break",
-			value: 7.66,
-			startValue: 3.18,
+			status: "verified",
+			value: 7.74,
+			startValue: 3.1,
 			endValue: 10.84,
 			institution: "DANE",
-			seriesName: "IPC variación anual (diciembre 2018 vs agosto 2022)",
+			seriesName: "IPC variación anual (agosto 2018 vs agosto 2022)",
 			sourceUrl: SRC.daneIpc,
 			cutoffDate: "2022-08-31",
-			cutoffBasis: "dec-to-aug",
-			methodologyNote: "Compara cierre diciembre de 2018 (3,18%) frente al corte constitucional de agosto de 2022 (10,84%; cerró 2022 en 13,12%).",
-			explanation: "La inflación anual pasó de 3,18% en 2018 a 10,84% en agosto de 2022 (y 13,12% al cierre del año). Los cuellos de botella tras la pandemia y el alza mundial de alimentos y fertilizantes dispararon los precios.",
+			cutoffBasis: "aug-to-aug",
+			explanation: "La inflación anual pasó de 3,10% en agosto de 2018 a 10,84% en agosto de 2022. Los cuellos de botella tras la pandemia y el alza mundial de alimentos y fertilizantes dispararon los precios.",
 			shortReason: "choque pospandemia",
 			earlyWindow: {
 				status: "verified",
@@ -1969,6 +2084,8 @@ export interface RoundOutcome {
 	redRecord: MandateIndicatorRecord;
 	blueValue: number | null;
 	redValue: number | null;
+	blueScoreValue?: number | null;
+	redScoreValue?: number | null;
 	winner: "blue" | "red" | "tie";
 	comparable: boolean;
 }
@@ -1980,10 +2097,17 @@ export interface DuelTally {
 	comparableRounds: number;
 }
 
+export interface DuelEvaluationOptions {
+	autoFillComparable?: boolean;
+	comparisonMode?: ComparisonMode;
+}
+
 export interface DuelEvaluationResult {
 	rounds: RoundOutcome[];
 	tally: DuelTally;
 	windowMode: WindowMode;
+	comparisonMode: ComparisonMode;
+	autoFilledCount: number;
 	isProvisional: boolean;
 }
 
@@ -2144,11 +2268,69 @@ export function buildRoundComparisonLine(
 	return `${blue.shortName} ${bSigned}; ${red.shortName} ${rSigned}.`;
 }
 
+export function resolveComparableIndicators(
+	blue: MandateSlug,
+	red: MandateSlug,
+	selectedIds?: IndicatorId[],
+	windowMode: WindowMode = "full",
+): { indicators: IndicatorDef[]; autoFilledCount: number } {
+	const base = resolveIndicators(selectedIds);
+	const isComparablePair = (indId: IndicatorId) => {
+		const b = getMandateRecord(blue, indId, windowMode);
+		const r = getMandateRecord(red, indId, windowMode);
+		return b.value !== null && r.value !== null && b.status !== "unavailable" && r.status !== "unavailable";
+	};
+
+	const usedIds = new Set<IndicatorId>(base.map((i) => i.id));
+	let autoFilledCount = 0;
+	const resolved = base.map((ind) => {
+		if (isComparablePair(ind.id)) return ind;
+		const replacement = INDICATORS.find(
+			(candidate) => !usedIds.has(candidate.id) && isComparablePair(candidate.id),
+		);
+		if (!replacement) return ind;
+		usedIds.add(replacement.id);
+		autoFilledCount += 1;
+		return replacement;
+	});
+
+	return { indicators: resolved, autoFilledCount };
+}
+
+const POSITIVE_BASELINE_RATE_IDS = new Set<IndicatorId>([
+	"inflacion",
+	"desempleo",
+	"seguridad",
+	"deuda",
+	"tasa_politica",
+	"pobreza",
+	"educacion",
+]);
+
+export function getEraNormalizedScore(
+	indicator: IndicatorDef,
+	record: MandateIndicatorRecord,
+): number | null {
+	if (record.value === null || record.status === "unavailable") return null;
+	if (
+		indicator.shortUnit !== "%" &&
+		POSITIVE_BASELINE_RATE_IDS.has(indicator.id) &&
+		typeof record.startValue === "number" &&
+		record.startValue > 0 &&
+		typeof record.endValue === "number"
+	) {
+		return Number((((record.endValue - record.startValue) / record.startValue) * 100).toFixed(2));
+	}
+	return record.value;
+}
+
 export function buildDuelUrl(options: {
 	blue: MandateSlug;
 	red: MandateSlug;
 	rounds?: IndicatorId[];
 	windowMode?: WindowMode;
+	comparisonMode?: ComparisonMode;
+	autoFillComparable?: boolean;
 }): string {
 	const base = `/duelo/${options.blue}/${options.red}/`;
 	const params = new URLSearchParams();
@@ -2160,6 +2342,12 @@ export function buildDuelUrl(options: {
 	}
 	if (options.windowMode === "equal-window") {
 		params.set("ventana", "igual");
+	}
+	if (options.comparisonMode === "era-normalized") {
+		params.set("comparacion", "epoca");
+	}
+	if (options.autoFillComparable) {
+		params.set("completar", "1");
 	}
 	const qs = params.toString();
 	return qs ? `${base}?${qs}` : base;
@@ -2178,6 +2366,7 @@ export function evaluateRound(
 	indicator: IndicatorDef,
 	blueRecord: MandateIndicatorRecord,
 	redRecord: MandateIndicatorRecord,
+	comparisonMode: ComparisonMode = "raw",
 ): RoundOutcome {
 	const blueValue = blueRecord.value;
 	const redValue = redRecord.value;
@@ -2187,10 +2376,22 @@ export function evaluateRound(
 		blueRecord.status !== "unavailable" &&
 		redRecord.status !== "unavailable";
 
+	const blueScoreValue =
+		comparisonMode === "era-normalized" ? getEraNormalizedScore(indicator, blueRecord) : blueValue;
+	const redScoreValue =
+		comparisonMode === "era-normalized" ? getEraNormalizedScore(indicator, redRecord) : redValue;
+
 	let winner: RoundOutcome["winner"] = "tie";
-	if (comparable && blueValue !== redValue) {
+	if (
+		comparable &&
+		blueScoreValue !== null &&
+		redScoreValue !== null &&
+		blueScoreValue !== redScoreValue
+	) {
 		const blueBetter =
-			indicator.direction === "lower-is-better" ? blueValue < redValue : blueValue > redValue;
+			indicator.direction === "lower-is-better"
+				? blueScoreValue < redScoreValue
+				: blueScoreValue > redScoreValue;
 		winner = blueBetter ? "blue" : "red";
 	}
 
@@ -2200,6 +2401,8 @@ export function evaluateRound(
 		redRecord,
 		blueValue,
 		redValue,
+		blueScoreValue,
+		redScoreValue,
 		winner,
 		comparable,
 	};
@@ -2210,13 +2413,18 @@ export function evaluateDuel(
 	red: MandateSlug,
 	selectedIds?: IndicatorId[],
 	windowMode: WindowMode = "full",
+	options?: DuelEvaluationOptions,
 ): RoundOutcome[] {
-	const activeIndicators = resolveIndicators(selectedIds);
+	const comparisonMode = options?.comparisonMode ?? "raw";
+	const activeIndicators = options?.autoFillComparable
+		? resolveComparableIndicators(blue, red, selectedIds, windowMode).indicators
+		: resolveIndicators(selectedIds);
 	return activeIndicators.map((ind) =>
 		evaluateRound(
 			ind,
 			getMandateRecord(blue, ind.id, windowMode),
 			getMandateRecord(red, ind.id, windowMode),
+			comparisonMode,
 		),
 	);
 }
@@ -2238,8 +2446,13 @@ export function evaluateDuelWithMeta(
 	red: MandateSlug,
 	selectedIds?: IndicatorId[],
 	windowMode: WindowMode = "full",
+	options?: DuelEvaluationOptions,
 ): DuelEvaluationResult {
-	const rounds = evaluateDuel(blue, red, selectedIds, windowMode);
+	const comparisonMode = options?.comparisonMode ?? "raw";
+	const autoFilledCount = options?.autoFillComparable
+		? resolveComparableIndicators(blue, red, selectedIds, windowMode).autoFilledCount
+		: 0;
+	const rounds = evaluateDuel(blue, red, selectedIds, windowMode, options);
 	const tally = tallyDuel(rounds);
 	const blueMandate = MANDATES.find((m) => m.slug === blue);
 	const redMandate = MANDATES.find((m) => m.slug === red);
@@ -2255,6 +2468,8 @@ export function evaluateDuelWithMeta(
 		rounds,
 		tally,
 		windowMode,
+		comparisonMode,
+		autoFilledCount,
 		isProvisional,
 	};
 }

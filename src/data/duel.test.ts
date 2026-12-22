@@ -11,6 +11,8 @@ import {
 	evaluateRound,
 	evaluateDuel,
 	evaluateDuelWithMeta,
+	getEraNormalizedScore,
+	resolveComparableIndicators,
 	tallyDuel,
 	formatCutoffDate,
 	formatPointsLabel,
@@ -78,15 +80,14 @@ describe("official dataset integrity", () => {
 		assert.equal(espriellaEqual.value, -1.0);
 		assert.equal(espriellaEqual.cutoffBasis, "aug-to-latest");
 
-		for (const slug of ["betancur-1982", "barco-1986", "gaviria-1990", "samper-1994", "pastrana-1998"] as MandateSlug[]) {
-			assert.equal(getMandateRecord(slug, "desempleo", "full").status, "unavailable");
+		for (const slug of ["betancur-1982", "barco-1986", "gaviria-1990", "samper-1994", "pastrana-1998", "uribe-2002"] as MandateSlug[]) {
+			assert.equal(getMandateRecord(slug, "desempleo", "full").status, "methodology-break");
 		}
-		assert.equal(getMandateRecord("uribe-2002", "desempleo", "full").status, "methodology-break");
 		assert.equal(getMandateRecord("petro-2022", "desempleo", "full").status, "verified");
 	});
 
 	it("tags inflation cutoff basis transparently across all mandates", () => {
-		const decToDecSlugs: MandateSlug[] = [
+		const augToAugSlugs: MandateSlug[] = [
 			"betancur-1982",
 			"barco-1986",
 			"gaviria-1990",
@@ -96,21 +97,14 @@ describe("official dataset integrity", () => {
 			"uribe-2006",
 			"santos-2010",
 			"santos-2014",
+			"duque-2018",
+			"petro-2022",
 		];
-		for (const slug of decToDecSlugs) {
+		for (const slug of augToAugSlugs) {
 			const rec = OFFICIAL_RESULTS[slug].inflacion;
-			assert.equal(rec.status, "methodology-break");
-			assert.equal(rec.cutoffBasis, "dec-to-dec");
-			assert.ok((rec.methodologyNote ?? "").trim().length > 0);
+			assert.equal(rec.status, "verified");
+			assert.equal(rec.cutoffBasis, "aug-to-aug");
 		}
-
-		const duque = OFFICIAL_RESULTS["duque-2018"].inflacion;
-		assert.equal(duque.status, "methodology-break");
-		assert.equal(duque.cutoffBasis, "dec-to-aug");
-
-		const petro = OFFICIAL_RESULTS["petro-2022"].inflacion;
-		assert.equal(petro.status, "verified");
-		assert.equal(petro.cutoffBasis, "aug-to-aug");
 
 		const espriella = OFFICIAL_RESULTS["espriella-2026"].inflacion;
 		assert.equal(espriella.status, "provisional");
@@ -263,6 +257,34 @@ describe("scoring engine", () => {
 
 		const completedMeta = evaluateDuelWithMeta("santos-2010", "duque-2018", undefined, "full");
 		assert.equal(completedMeta.isProvisional, false);
+	});
+
+	it("auto-fills unavailable default rounds and supports era-normalized comparison for cross-decade duels", () => {
+		const rawBetancurDuque = evaluateDuelWithMeta("betancur-1982", "duque-2018", undefined, "full");
+		assert.equal(rawBetancurDuque.tally.comparableRounds, 4);
+
+		const filled = resolveComparableIndicators("betancur-1982", "duque-2018", undefined, "full");
+		assert.equal(filled.autoFilledCount, 1);
+		assert.ok(filled.indicators.some((i) => i.id === "salario_minimo"));
+
+		const filledBetancurDuque = evaluateDuelWithMeta("betancur-1982", "duque-2018", undefined, "full", {
+			autoFillComparable: true,
+			comparisonMode: "era-normalized",
+		});
+		assert.equal(filledBetancurDuque.autoFilledCount, 1);
+		assert.equal(filledBetancurDuque.tally.comparableRounds, 5);
+		assert.equal(filledBetancurDuque.comparisonMode, "era-normalized");
+
+		const inflacionScoreBetancur = getEraNormalizedScore(
+			getIndicatorById("inflacion"),
+			OFFICIAL_RESULTS["betancur-1982"].inflacion,
+		);
+		const inflacionScoreDuque = getEraNormalizedScore(
+			getIndicatorById("inflacion"),
+			OFFICIAL_RESULTS["duque-2018"].inflacion,
+		);
+		assert.ok(inflacionScoreBetancur !== null && inflacionScoreBetancur < -30);
+		assert.ok(inflacionScoreDuque !== null && inflacionScoreDuque > 200);
 	});
 });
 
