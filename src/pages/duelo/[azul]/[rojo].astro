@@ -1,0 +1,66 @@
+---
+import type { GetStaticPaths } from "astro";
+import Layout from "../../../layouts/Layout.astro";
+import DuelArena from "../../../components/duel/DuelArena.astro";
+import ShareVerdictPanel from "../../../components/duel/ShareVerdictPanel.astro";
+import { SITE_CONFIG } from "../../../config/site";
+import { MANDATES, getMandateBySlug, type MandateSlug } from "../../../data/mandates";
+import { evaluateDuelWithMeta, formatCutoffDate, formatPointsLabel } from "../../../data/duel";
+
+export const getStaticPaths: GetStaticPaths = () => {
+	const paths: Array<{ params: { azul: MandateSlug; rojo: MandateSlug } }> = [];
+	for (const blue of MANDATES) {
+		for (const red of MANDATES) {
+			if (blue.slug === red.slug) continue;
+			paths.push({
+				params: { azul: blue.slug, rojo: red.slug },
+			});
+		}
+	}
+	return paths;
+};
+
+const azul = Astro.params.azul as MandateSlug;
+const rojo = Astro.params.rojo as MandateSlug;
+const blueMandate = getMandateBySlug(azul)!;
+const redMandate = getMandateBySlug(rojo)!;
+
+const { rounds, tally, isProvisional } = evaluateDuelWithMeta(azul, rojo, undefined, "full");
+const cutoffLabel = formatCutoffDate(SITE_CONFIG.dataCutoffIso);
+
+const winnerHeadline =
+	tally.winner === "tie"
+		? `Empate ${tally.blue} — ${tally.red}`
+		: `Gana ${(tally.winner === "blue" ? blueMandate : redMandate).shortName} (${tally.blue} — ${tally.red})`;
+
+const wonTopics = rounds
+	.filter((r) => r.comparable && r.winner === tally.winner)
+	.map((r) => r.indicator.title.toLowerCase())
+	.slice(0, 3);
+
+const topicsClause =
+	tally.winner === "tie"
+		? `${tally.comparableRounds} de 6 rondas comparables`
+		: wonTopics.length > 0
+			? `en ${wonTopics.join(", ")}`
+			: `${formatPointsLabel(tally.blue)} vs ${formatPointsLabel(tally.red)}`;
+
+const provisionalTag = isProvisional ? " · Resultado provisional (gobierno en curso)" : "";
+
+const title = `${blueMandate.shortName} vs ${redMandate.shortName} — Duelo Presidencial`;
+const ogTitle = `${blueMandate.shortName} vs ${redMandate.shortName}: ${winnerHeadline} | Duelo Presidencial`;
+const description = `Duelo oficial entre ${blueMandate.name} (${blueMandate.period}) y ${redMandate.name} (${redMandate.period}). Marcador base: ${winnerHeadline} (${topicsClause})${provisionalTag}. Datos al ${cutoffLabel}.`;
+---
+
+<Layout
+	title={title}
+	description={description}
+	ogTitle={ogTitle}
+	ogDescription={description}
+	ogImage={`/og/${azul}/${rojo}.png`}
+	canonicalPath={`/duelo/${azul}/${rojo}/`}
+	activeNav="duelo"
+>
+	<DuelArena initialBlue={azul} initialRed={rojo} />
+	<ShareVerdictPanel />
+</Layout>

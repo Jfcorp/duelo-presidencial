@@ -1,26 +1,74 @@
 ---
 import "../styles/global.css";
+import { SITE_CONFIG } from "../config/site";
+import TickerBar from "../components/ui/TickerBar.astro";
+import SiteFooter from "../components/ui/SiteFooter.astro";
+import SourceModal from "../components/ui/SourceModal.astro";
 
-interface Props {
+export interface Props {
 	title?: string;
 	description?: string;
+	ogTitle?: string;
+	ogDescription?: string;
+	ogImage?: string;
+	canonicalPath?: string;
+	activeNav?: "duelo" | "bolsillo" | "ranking" | "ficha" | "datos";
 }
 
 const {
 	title = "Duelo Presidencial — ¿A quién le rindió más tu plata?",
-	description = "Duelo Presidencial — ¿A quién le rindió más tu plata?",
+	description = "Compara los resultados netos de los 12 mandatos presidenciales de Colombia desde 1982 con datos oficiales del DANE, Banco de la República y MinHacienda.",
+	ogTitle,
+	ogDescription,
+	ogImage = "/og/default.png",
+	canonicalPath,
+	activeNav,
 } = Astro.props;
+
+const baseUrl = Astro.site ?? new URL(SITE_CONFIG.siteUrl);
+const resolvedCanonicalPath = canonicalPath ?? Astro.url.pathname;
+const canonicalUrl = new URL(resolvedCanonicalPath, baseUrl).toString();
+const resolvedOgImage = new URL(ogImage, baseUrl).toString();
+const resolvedOgTitle = ogTitle ?? title;
+const resolvedOgDescription = ogDescription ?? description;
+
+const navItems: Array<{ id: Props["activeNav"]; label: string; href: string }> = [
+	{ id: "duelo", label: "El Duelo", href: "/" },
+	{ id: "bolsillo", label: "Tu bolsillo", href: "/bolsillo/" },
+	{ id: "ranking", label: "Ranking", href: "/ranking/" },
+	{ id: "ficha", label: "Ficha", href: "/ficha/" },
+	{ id: "datos", label: "¿De dónde salen los datos?", href: "/datos/" },
+];
 ---
 
 <!doctype html>
 <html lang="es-CO">
 	<head>
 		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 		<link rel="icon" href="/favicon.ico" />
-		<meta name="description" content={description} />
 		<title>{title}</title>
+		<meta name="description" content={description} />
+		<link rel="canonical" href={canonicalUrl} />
+
+		<!-- Open Graph -->
+		<meta property="og:type" content="website" />
+		<meta property="og:locale" content="es_CO" />
+		<meta property="og:site_name" content={SITE_CONFIG.siteName} />
+		<meta property="og:title" content={resolvedOgTitle} />
+		<meta property="og:description" content={resolvedOgDescription} />
+		<meta property="og:url" content={canonicalUrl} />
+		<meta property="og:image" content={resolvedOgImage} />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+
+		<!-- Twitter Card -->
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:title" content={resolvedOgTitle} />
+		<meta name="twitter:description" content={resolvedOgDescription} />
+		<meta name="twitter:image" content={resolvedOgImage} />
+
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 		<link
@@ -28,16 +76,53 @@ const {
 			rel="stylesheet"
 		/>
 	</head>
-	<body>
-		<slot />
+	<body class="flex min-h-dvh flex-col">
+		<a
+			href="#contenido-principal"
+			class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:border-[3px] focus:border-[var(--ink)] focus:bg-[var(--paper)] focus:px-4 focus:py-2 focus:font-sans focus:text-sm focus:font-extrabold focus:text-[var(--ink)]"
+		>
+			Saltar al contenido principal
+		</a>
+
+		<TickerBar />
+
+		<header class="border-b-[3px] border-[var(--ink)] bg-[var(--cream)] px-3 py-2 sm:px-6">
+			<div class="mx-auto flex w-full max-w-[1100px] flex-wrap items-center justify-between gap-2">
+				<nav aria-label="Navegación principal" class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+					{
+						navItems.map((item) => {
+							const isCurrent = activeNav === item.id;
+							return (
+								<a
+									href={item.href}
+									aria-current={isCurrent ? "page" : undefined}
+									class:list={[
+										"inline-flex min-h-[44px] items-center border-2 border-[var(--ink)] px-2.5 py-1.5 font-sans text-xs font-extrabold tracking-wider uppercase transition-colors sm:px-3 sm:text-sm",
+										isCurrent
+											? "bg-[var(--ink)] text-[var(--paper)] shadow-[2px_2px_0_var(--red)]"
+											: "bg-white text-[var(--ink)] hover:bg-[var(--paper)]",
+									]}
+								>
+									{item.label}
+								</a>
+							);
+						})
+					}
+				</nav>
+
+				<span
+					class="poster-badge inline-flex min-h-[36px] items-center bg-[var(--paper)] px-2.5 py-1 text-[11px] font-extrabold text-[var(--ink)]"
+				>
+					{SITE_CONFIG.dataCutoffSeal}
+				</span>
+			</div>
+		</header>
+
+		<main id="contenido-principal" class="flex-1">
+			<slot />
+		</main>
+
+		<SiteFooter pagePath={resolvedCanonicalPath} />
+		<SourceModal />
 	</body>
 </html>
-
-<style>
-	html,
-	body {
-		margin: 0;
-		width: 100%;
-		height: 100%;
-	}
-</style>

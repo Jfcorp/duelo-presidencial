@@ -1,0 +1,260 @@
+---
+---
+
+<section
+	class="hidden"
+	data-share-verdict-panel
+	aria-labelledby="share-verdict-heading"
+>
+	<div class="poster-box-sm !bg-white p-4 sm:p-5">
+		<div class="flex flex-wrap items-start justify-between gap-3 border-b-2 border-dashed border-[var(--ink)] pb-3">
+			<div>
+				<p class="poster-kicker text-[var(--gr)]">Comparte el resultado</p>
+				<h3 id="share-verdict-heading" class="font-display text-2xl text-[var(--ink)] uppercase sm:text-3xl">
+					Mi veredicto
+				</h3>
+				<p class="mt-0.5 font-sans text-sm font-bold text-[var(--gr)]">
+					Descarga la tarjeta lista para WhatsApp, Stories o Instagram y reta a tus amigos con el mismo duelo.
+				</p>
+			</div>
+
+			<div class="flex flex-wrap items-center gap-2" role="group" aria-label="Formato de vista previa">
+				<button
+					type="button"
+					data-preview-format="9:16"
+					aria-pressed="true"
+					class="poster-btn poster-btn-primary min-h-[44px] px-3 py-2 font-sans text-xs font-extrabold tracking-wider"
+				>
+					Vista 9:16
+				</button>
+				<button
+					type="button"
+					data-preview-format="4:5"
+					aria-pressed="false"
+					class="poster-btn poster-btn-secondary min-h-[44px] px-3 py-2 font-sans text-xs font-extrabold tracking-wider"
+				>
+					Vista 4:5
+				</button>
+			</div>
+		</div>
+
+		<div class="mt-4 grid gap-5 md:grid-cols-[240px_minmax(0,1fr)] md:items-start">
+			<!-- Live Canvas Preview Thumbnail -->
+			<div class="mx-auto w-full max-w-[240px]">
+				<div class="poster-box-sm flex min-h-[260px] items-center justify-center overflow-hidden bg-[var(--paper)] p-2">
+					<img
+						data-share-preview-img
+						alt="Vista previa de la tarjeta Mi veredicto"
+						class="hidden h-auto max-h-[380px] w-full border-2 border-[var(--ink)] object-contain"
+					/>
+					<p data-share-preview-loading class="px-3 text-center font-sans text-xs font-extrabold text-[var(--ink)] uppercase">
+						Generando tarjeta oficial...
+					</p>
+				</div>
+			</div>
+
+			<!-- Actions -->
+			<div class="flex flex-col gap-3">
+				<div class="grid gap-2.5 sm:grid-cols-2">
+					<button
+						type="button"
+						data-download-format="9:16"
+						class="poster-btn poster-btn-primary min-h-[44px] w-full px-4 py-2.5 font-sans text-sm font-extrabold tracking-wide"
+					>
+						<span aria-hidden="true">⬇</span>
+						<span>Descargar 9:16 (Stories/WhatsApp)</span>
+					</button>
+
+					<button
+						type="button"
+						data-download-format="4:5"
+						class="poster-btn poster-btn-secondary min-h-[44px] w-full px-4 py-2.5 font-sans text-sm font-extrabold tracking-wide"
+					>
+						<span aria-hidden="true">⬇</span>
+						<span>Descargar 4:5 (Feed/Chat)</span>
+					</button>
+				</div>
+
+				<div class="grid gap-2.5 sm:grid-cols-2">
+					<button
+						type="button"
+						data-share-image
+						class="poster-btn min-h-[44px] w-full bg-[var(--paper)] px-4 py-2.5 font-sans text-sm font-extrabold tracking-wide text-[var(--ink)] shadow-[3px_3px_0_var(--ink)] hover:bg-[#ffe170]"
+					>
+						<span aria-hidden="true">📤</span>
+						<span>Compartir imagen</span>
+					</button>
+
+					<button
+						type="button"
+						data-challenge-friend
+						class="poster-btn min-h-[44px] w-full bg-[var(--red)] px-4 py-2.5 font-sans text-sm font-extrabold tracking-wide text-white shadow-[3px_3px_0_var(--ink)] hover:bg-[#c81f24]"
+					>
+						<span aria-hidden="true">🥊</span>
+						<span>Reta a un amigo</span>
+					</button>
+				</div>
+
+				<!-- Exact Duel URL Display + Accessible Confirmation -->
+				<div class="border-2 border-dashed border-[var(--ink)] bg-[var(--cream)] p-2.5">
+					<p class="font-sans text-[11px] font-extrabold tracking-wider text-[var(--gr)] uppercase">
+						Enlace exacto de este duelo
+					</p>
+					<p class="mt-0.5 truncate font-sans text-xs font-bold text-[var(--ink)]" data-share-url-display></p>
+				</div>
+
+				<p
+					data-share-status
+					role="status"
+					aria-live="polite"
+					class="min-h-[1.25rem] font-sans text-sm font-extrabold text-[var(--ink)]"
+				></p>
+			</div>
+		</div>
+	</div>
+</section>
+
+<script>
+	import {
+		renderShareCardBlob,
+		shareOrCopyDuelChallenge,
+		shareOrDownloadCard,
+		type ShareCardFormat,
+		type ShareCardVerdictDetail,
+	} from "../../lib/shareCard";
+
+	const panel = document.querySelector<HTMLElement>("[data-share-verdict-panel]");
+	if (panel) {
+		const previewImg = panel.querySelector<HTMLImageElement>("[data-share-preview-img]")!;
+		const previewLoading = panel.querySelector<HTMLElement>("[data-share-preview-loading]")!;
+		const urlDisplay = panel.querySelector<HTMLElement>("[data-share-url-display]")!;
+		const statusEl = panel.querySelector<HTMLElement>("[data-share-status]")!;
+		const formatButtons = Array.from(panel.querySelectorAll<HTMLButtonElement>("[data-preview-format]"));
+		const downloadButtons = Array.from(panel.querySelectorAll<HTMLButtonElement>("[data-download-format]"));
+		const shareImageBtn = panel.querySelector<HTMLButtonElement>("[data-share-image]")!;
+		const challengeBtn = panel.querySelector<HTMLButtonElement>("[data-challenge-friend]")!;
+
+		let currentDetail: ShareCardVerdictDetail | null = null;
+		let activeFormat: ShareCardFormat = "9:16";
+		let previewObjectUrl: string | null = null;
+		let renderToken = 0;
+
+		function revokePreviewUrl() {
+			if (previewObjectUrl) {
+				URL.revokeObjectURL(previewObjectUrl);
+				previewObjectUrl = null;
+			}
+		}
+
+		function syncFormatButtons() {
+			for (const btn of formatButtons) {
+				const fmt = btn.dataset.previewFormat as ShareCardFormat;
+				const active = fmt === activeFormat;
+				btn.setAttribute("aria-pressed", active ? "true" : "false");
+				btn.classList.toggle("poster-btn-primary", active);
+				btn.classList.toggle("poster-btn-secondary", !active);
+			}
+		}
+
+		async function refreshPreview() {
+			if (!currentDetail) return;
+			const token = ++renderToken;
+			previewLoading.classList.remove("hidden");
+			previewLoading.textContent = "Generando tarjeta oficial...";
+
+			try {
+				const rendered = await renderShareCardBlob(currentDetail, activeFormat);
+				if (token !== renderToken) return;
+				revokePreviewUrl();
+				previewObjectUrl = URL.createObjectURL(rendered.blob);
+				previewImg.src = previewObjectUrl;
+				previewImg.alt = `Tarjeta Mi veredicto ${activeFormat}: ${currentDetail.blue.shortName} vs ${currentDetail.red.shortName}`;
+				previewImg.classList.remove("hidden");
+				previewLoading.classList.add("hidden");
+			} catch (err) {
+				if (token !== renderToken) return;
+				previewLoading.textContent = "No se pudo previsualizar en este navegador.";
+				console.error("ShareVerdictPanel preview error:", err);
+			}
+		}
+
+		window.addEventListener("pagehide", revokePreviewUrl);
+
+		window.addEventListener("duel:verdict-ready", (event) => {
+			const custom = event as CustomEvent<ShareCardVerdictDetail>;
+			currentDetail = custom.detail;
+
+			const slot = document.querySelector<HTMLElement>("[data-share-verdict-slot]");
+			if (slot && panel.parentElement !== slot) {
+				slot.appendChild(panel);
+			}
+
+			panel.classList.remove("hidden");
+			urlDisplay.textContent = currentDetail.shareUrl;
+			statusEl.textContent = "";
+			syncFormatButtons();
+			void refreshPreview();
+		});
+
+		for (const btn of formatButtons) {
+			btn.addEventListener("click", () => {
+				const fmt = btn.dataset.previewFormat as ShareCardFormat;
+				if (fmt === activeFormat) return;
+				activeFormat = fmt;
+				syncFormatButtons();
+				void refreshPreview();
+			});
+		}
+
+		for (const btn of downloadButtons) {
+			btn.addEventListener("click", async () => {
+				if (!currentDetail) return;
+				const fmt = btn.dataset.downloadFormat as ShareCardFormat;
+				statusEl.textContent = `Preparando imagen ${fmt}...`;
+				try {
+					const res = await shareOrDownloadCard(currentDetail, fmt, "download");
+					statusEl.textContent = `Imagen ${fmt} descargada (${res.filename}).`;
+				} catch (err) {
+					statusEl.textContent = "No se pudo descargar la imagen en este dispositivo.";
+					console.error(err);
+				}
+			});
+		}
+
+		shareImageBtn.addEventListener("click", async () => {
+			if (!currentDetail) return;
+			statusEl.textContent = `Preparando imagen ${activeFormat} para compartir...`;
+			try {
+				const res = await shareOrDownloadCard(currentDetail, activeFormat, "share");
+				statusEl.textContent =
+					res.status === "shared"
+						? `Tarjeta ${activeFormat} compartida.`
+						: `Tu navegador descargó ${res.filename} para que la envíes por WhatsApp o redes.`;
+			} catch (err) {
+				if (err instanceof DOMException && err.name === "AbortError") {
+					statusEl.textContent = "Compartido cancelado.";
+					return;
+				}
+				statusEl.textContent = "No se pudo compartir la imagen.";
+				console.error(err);
+			}
+		});
+
+		challengeBtn.addEventListener("click", async () => {
+			if (!currentDetail) return;
+			try {
+				const outcome = await shareOrCopyDuelChallenge(currentDetail);
+				statusEl.textContent =
+					outcome === "shared"
+						? "Reto enviado con el enlace exacto del duelo."
+						: "¡Enlace del duelo copiado! Pégalo en WhatsApp o redes para retar a un amigo.";
+			} catch (err) {
+				if (err instanceof DOMException && err.name === "AbortError") {
+					statusEl.textContent = "Envío cancelado.";
+					return;
+				}
+				statusEl.textContent = `Copia este enlace manualmente: ${currentDetail.shareUrl}`;
+			}
+		});
+	}
+</script>
