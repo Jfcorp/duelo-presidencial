@@ -38,18 +38,46 @@ const chips = Array.from({ length: 6 }, (_, i) => i);
 			</span>
 		</div>
 
-		<button
-			type="button"
-			data-window-toggle
-			aria-pressed="false"
-			class="poster-btn poster-btn-secondary min-h-[44px] px-3 py-2 font-sans text-xs font-extrabold tracking-wider uppercase"
-		>
-			<span data-window-icon aria-hidden="true">◷</span>
-			<span>Mismo tiempo de gobierno</span>
-			<span class="poster-badge bg-[var(--cream)] px-1.5 py-0.5 text-[10px] text-[var(--ink)]" data-window-pill>
-				OFF
-			</span>
-		</button>
+		<div class="flex flex-wrap items-center gap-2">
+			<button
+				type="button"
+				data-autofill-toggle
+				aria-pressed="false"
+				class="poster-btn poster-btn-secondary min-h-[44px] px-3 py-2 font-sans text-xs font-extrabold tracking-wider uppercase"
+			>
+				<span aria-hidden="true">⇄</span>
+				<span>Completar rondas</span>
+				<span class="poster-badge bg-[var(--cream)] px-1.5 py-0.5 text-[10px] text-[var(--ink)]" data-autofill-pill>
+					OFF
+				</span>
+			</button>
+
+			<button
+				type="button"
+				data-era-toggle
+				aria-pressed="false"
+				class="poster-btn poster-btn-secondary min-h-[44px] px-3 py-2 font-sans text-xs font-extrabold tracking-wider uppercase"
+			>
+				<span aria-hidden="true">⚖</span>
+				<span>Ajustado a su época</span>
+				<span class="poster-badge bg-[var(--cream)] px-1.5 py-0.5 text-[10px] text-[var(--ink)]" data-era-pill>
+					OFF
+				</span>
+			</button>
+
+			<button
+				type="button"
+				data-window-toggle
+				aria-pressed="false"
+				class="poster-btn poster-btn-secondary min-h-[44px] px-3 py-2 font-sans text-xs font-extrabold tracking-wider uppercase"
+			>
+				<span data-window-icon aria-hidden="true">◷</span>
+				<span>Mismo tiempo de gobierno</span>
+				<span class="poster-badge bg-[var(--cream)] px-1.5 py-0.5 text-[10px] text-[var(--ink)]" data-window-pill>
+					OFF
+				</span>
+			</button>
+		</div>
 	</div>
 
 	<!-- Six round status chips (colorblind-safe: shape + explicit label, min 44px height) -->
@@ -209,6 +237,7 @@ const chips = Array.from({ length: 6 }, (_, i) => i);
 		formatPointsLabel,
 		getDataStatusMeta,
 		tallyDuel,
+		type ComparisonMode,
 		type DataStatus,
 		type IndicatorId,
 		type RoundOutcome,
@@ -299,19 +328,56 @@ const chips = Array.from({ length: 6 }, (_, i) => i);
 			: undefined;
 
 		let windowMode: WindowMode = params.get("ventana") === "igual" ? "equal-window" : "full";
-		let duelResult = evaluateDuelWithMeta(blue.slug, red.slug, selectedIds, windowMode);
+		let comparisonMode: ComparisonMode =
+			params.get("comparacion") === "epoca" ? "era-normalized" : "raw";
+		let autoFillComparable =
+			params.get("completar") === "1" || (!selectedIds && params.get("completar") !== "0");
+		let duelResult = evaluateDuelWithMeta(blue.slug, red.slug, selectedIds, windowMode, {
+			autoFillComparable,
+			comparisonMode,
+		});
 		let verdictRendered = false;
 		let playedCount = 0;
 
+		const autoFillToggleBtn = q<HTMLButtonElement>("[data-autofill-toggle]");
+		const autoFillPill = q<HTMLElement>("[data-autofill-pill]");
+		const eraToggleBtn = q<HTMLButtonElement>("[data-era-toggle]");
+		const eraPill = q<HTMLElement>("[data-era-pill]");
+
+		function syncModeButtonsState(
+			btn: HTMLButtonElement,
+			pill: HTMLElement,
+			active: boolean,
+			activeLabel: string,
+		) {
+			btn.setAttribute("aria-pressed", active ? "true" : "false");
+			btn.classList.toggle("poster-btn-primary", active);
+			btn.classList.toggle("poster-btn-secondary", !active);
+			btn.classList.toggle("hover:bg-[#133884]", active);
+			pill.textContent = active ? activeLabel : "OFF";
+			pill.classList.toggle("bg-[var(--paper)]", active);
+			pill.classList.toggle("bg-[var(--cream)]", !active);
+		}
+
 		function syncToggleButtonState() {
-			const active = windowMode === "equal-window";
-			windowToggleBtn.setAttribute("aria-pressed", active ? "true" : "false");
-			windowToggleBtn.classList.toggle("poster-btn-primary", active);
-			windowToggleBtn.classList.toggle("poster-btn-secondary", !active);
-			windowToggleBtn.classList.toggle("hover:bg-[#133884]", active);
-			windowPill.textContent = active ? `ACTIVO (~${ONGOING_WINDOW_DAYS} DÍAS)` : "OFF";
-			windowPill.classList.toggle("bg-[var(--paper)]", active);
-			windowPill.classList.toggle("bg-[var(--cream)]", !active);
+			syncModeButtonsState(
+				windowToggleBtn,
+				windowPill,
+				windowMode === "equal-window",
+				`ACTIVO (~${ONGOING_WINDOW_DAYS} DÍAS)`,
+			);
+			syncModeButtonsState(
+				autoFillToggleBtn,
+				autoFillPill,
+				autoFillComparable,
+				duelResult.autoFilledCount > 0 ? `+${duelResult.autoFilledCount} SUST.` : "ON",
+			);
+			syncModeButtonsState(
+				eraToggleBtn,
+				eraPill,
+				comparisonMode === "era-normalized",
+				"RELATIVO",
+			);
 		}
 		syncToggleButtonState();
 
@@ -832,9 +898,11 @@ const chips = Array.from({ length: 6 }, (_, i) => i);
 			);
 		});
 
-		// Live "Mismo tiempo de gobierno" toggle without replaying entrance animations
-		windowToggleBtn.addEventListener("click", () => {
-			windowMode = windowMode === "equal-window" ? "full" : "equal-window";
+		function refreshDuelEvaluation() {
+			duelResult = evaluateDuelWithMeta(blue!.slug, red!.slug, selectedIds, windowMode, {
+				autoFillComparable,
+				comparisonMode,
+			});
 			syncToggleButtonState();
 
 			const nextUrl = buildDuelUrl({
@@ -842,15 +910,14 @@ const chips = Array.from({ length: 6 }, (_, i) => i);
 				red: red!.slug,
 				rounds: selectedIds,
 				windowMode,
+				comparisonMode,
+				autoFillComparable,
 			});
 			history.replaceState(null, "", nextUrl);
-
-			duelResult = evaluateDuelWithMeta(blue!.slug, red!.slug, selectedIds, windowMode);
 
 			if (verdictRendered) {
 				showVerdict(false);
 			} else {
-				// Update any chips & scoreboard that were already played so far
 				for (let idx = 0; idx < playedCount; idx++) {
 					updateChip(idx, duelResult.rounds[idx]);
 				}
@@ -863,6 +930,21 @@ const chips = Array.from({ length: 6 }, (_, i) => i);
 							: `VA GANANDO ${sides[partialTally.blue > partialTally.red ? "blue" : "red"].shortName.toUpperCase()}`;
 				}
 			}
+		}
+
+		windowToggleBtn.addEventListener("click", () => {
+			windowMode = windowMode === "equal-window" ? "full" : "equal-window";
+			refreshDuelEvaluation();
+		});
+
+		autoFillToggleBtn.addEventListener("click", () => {
+			autoFillComparable = !autoFillComparable;
+			refreshDuelEvaluation();
+		});
+
+		eraToggleBtn.addEventListener("click", () => {
+			comparisonMode = comparisonMode === "era-normalized" ? "raw" : "era-normalized";
+			refreshDuelEvaluation();
 		});
 
 		async function openCurtainAndStart() {
