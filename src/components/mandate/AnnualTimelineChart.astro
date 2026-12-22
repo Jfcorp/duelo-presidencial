@@ -1,0 +1,621 @@
+---
+import { MANDATES, getMandateBySlug, type MandateSlug } from "../../data/mandates";
+import { INDICATORS, formatCutoffDate, getDataStatusMeta, type DataStatus } from "../../data/duel";
+import {
+	ANNUAL_SERIES,
+	SERIES_INDICATOR_IDS,
+	getShocksForMandate,
+	type SeriesIndicatorId,
+} from "../../data/series";
+
+interface Props {
+	initialSlug?: MandateSlug;
+}
+
+const { initialSlug = "petro-2022" } = Astro.props;
+const mandate = getMandateBySlug(initialSlug) ?? MANDATES[MANDATES.length - 2];
+const initialInd: SeriesIndicatorId = "inflacion";
+const entry = ANNUAL_SERIES[mandate.slug][initialInd];
+const shocks = getShocksForMandate(mandate.slug);
+
+function badgeClasses(status: DataStatus): string {
+	switch (status) {
+		case "verified":
+			return "bg-[var(--ink)] text-white";
+		case "provisional":
+			return "bg-[var(--paper)] text-[var(--ink)]";
+		case "methodology-break":
+			return "bg-[#ffe1b5] text-[var(--ink)]";
+		case "unavailable":
+			return "bg-[var(--gr)] text-white";
+	}
+}
+---
+
+<section
+	class="poster-box mt-6 p-4 sm:p-6"
+	aria-labelledby="timeline-heading"
+	data-annual-chart-root
+	data-initial-slug={mandate.slug}
+>
+	<div class="flex flex-wrap items-start justify-between gap-3 border-b-2 border-dashed border-[var(--ink)] pb-4">
+		<div>
+			<p class="poster-kicker text-[var(--gr)]">EVOLUCIÓN ANUAL DEL MANDATO</p>
+			<h2 id="timeline-heading" class="mt-0.5 font-display text-2xl text-[var(--ink)] uppercase sm:text-3xl">
+				Línea por año de gobierno (Años 1 a 4)
+			</h2>
+			<p class="mt-1 font-sans text-sm font-bold text-[var(--gr)]" data-chart-subtitle>
+				{mandate.name} ({mandate.period}) — Explora cada año y los choques globales externos.
+			</p>
+		</div>
+
+		<button
+			type="button"
+			data-chart-source
+			class="poster-btn poster-btn-secondary min-h-[44px] min-w-[44px] px-3 py-1.5 font-sans text-xs font-extrabold sm:text-sm"
+		>
+			Fuente de la serie
+		</button>
+	</div>
+
+	<!-- Indicator Tabs -->
+	<div
+		class="mt-4 flex flex-wrap gap-2"
+		role="tablist"
+		aria-label="Indicador de la línea anual"
+	>
+		{
+			SERIES_INDICATOR_IDS.map((indId) => {
+				const def = INDICATORS.find((i) => i.id === indId);
+				const active = indId === initialInd;
+				return (
+					<button
+						type="button"
+						role="tab"
+						aria-selected={active ? "true" : "false"}
+						data-series-tab={indId}
+						class:list={[
+							"poster-pill min-h-[44px] cursor-pointer px-3 py-2 transition-colors",
+							active
+								? "!border-[var(--ink)] !bg-[var(--ink)] !text-[var(--paper)]"
+								: "!bg-white !text-[var(--ink)] hover:!bg-[var(--paper)]",
+						]}
+					>
+						{def?.title ?? indId}
+					</button>
+				);
+			})
+		}
+	</div>
+
+	<!-- Year 1-4 Slider + WCAG 2.5.7 Single-Pointer Stepper & Direct Year Buttons -->
+	<div class="mt-4 border-2 border-[var(--ink)] bg-white p-3 sm:p-4">
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<label
+				for="annual-year-slider"
+				class="font-display text-base text-[var(--ink)] uppercase sm:text-lg"
+			>
+				Año seleccionado: <span data-year-readout>{entry.yearLabels[0]}</span>
+			</label>
+
+			<div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Control de año por botón">
+				<button
+					type="button"
+					data-year-prev
+					aria-label="Año anterior"
+					class="poster-btn poster-btn-secondary min-h-[44px] min-w-[44px] px-3 py-1 font-display text-lg"
+				>
+					−
+				</button>
+				{
+					[1, 2, 3, 4].map((yr) => (
+						<button
+							type="button"
+							data-year-btn={yr}
+							aria-pressed={yr === 1 ? "true" : "false"}
+							class:list={[
+								"poster-btn min-h-[44px] min-w-[44px] px-2.5 py-1 font-sans text-xs font-extrabold",
+								yr === 1 ? "poster-btn-primary" : "poster-btn-secondary",
+							]}
+						>
+							Año {yr}
+						</button>
+					))
+				}
+				<button
+					type="button"
+					data-year-next
+					aria-label="Año siguiente"
+					class="poster-btn poster-btn-secondary min-h-[44px] min-w-[44px] px-3 py-1 font-display text-lg"
+				>
+					+
+				</button>
+			</div>
+		</div>
+
+		<div class="mt-3">
+			<input
+				id="annual-year-slider"
+				type="range"
+				min="1"
+				max="4"
+				step="1"
+				value="1"
+				data-year-slider
+				class="h-6 w-full cursor-pointer accent-[var(--ink)]"
+			/>
+		</div>
+	</div>
+
+	<!-- Chart + Active Year Detail -->
+	<div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+		<div class="border-2 border-[var(--ink)] bg-white p-3 sm:p-4">
+			<div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+				<span class="font-display text-base text-[var(--ink)] uppercase" data-chart-series-title>
+					Inflación (%)
+				</span>
+				<span
+					class:list={["poster-badge", badgeClasses(entry.status)]}
+					data-chart-status-badge
+				>
+					{getDataStatusMeta(entry.status).label}
+				</span>
+			</div>
+
+			<div data-chart-svg-wrap class="w-full overflow-hidden">
+				<svg
+					viewBox="0 0 600 220"
+					class="h-auto w-full"
+					role="img"
+					aria-label="Gráfica anual años 1 a 4"
+					data-chart-svg
+				>
+					<rect x="0" y="0" width="600" height="220" fill="#fff6d6" />
+				</svg>
+			</div>
+
+			<p
+				class="mt-2 font-sans text-xs font-bold text-[var(--gr)]"
+				data-chart-methodology
+			>
+				{entry.methodologyNote ?? `Corte oficial: ${formatCutoffDate(entry.cutoffDate)}`}
+			</p>
+		</div>
+
+		<!-- Active Year Card + Year Grid -->
+		<div class="flex flex-col gap-3">
+			<div class="border-[3px] border-[var(--ink)] bg-[var(--paper)] p-4" data-active-year-card>
+				<p class="poster-kicker text-[var(--ink)]" data-active-year-label>{entry.yearLabels[0]}</p>
+				<p class="mt-1 font-display text-3xl text-[var(--ink)] sm:text-4xl" data-active-year-value>
+					{entry.values[0] !== null ? `${entry.values[0]}${entry.unit}` : "Sin dato comparable"}
+				</p>
+				<p class="mt-1 font-sans text-xs font-extrabold text-[var(--ink)]" data-active-year-source>
+					{entry.institution} · Corte {formatCutoffDate(entry.cutoffDate)}
+				</p>
+			</div>
+
+			<div class="grid grid-cols-2 gap-2" data-year-cards-grid>
+				{
+					entry.values.map((val, idx) => (
+						<div class="border-2 border-[var(--ink)] bg-white p-2.5">
+							<p class="font-sans text-[11px] font-extrabold text-[var(--gr)] uppercase">
+								{entry.yearLabels[idx]}
+							</p>
+							<p class="mt-0.5 font-display text-lg text-[var(--ink)]">
+								{val === null ? "Sin dato comparable" : `${val}${entry.unit}`}
+							</p>
+						</div>
+					))
+				}
+			</div>
+		</div>
+	</div>
+
+	<!-- Context Icons: External Shocks -->
+	<div class="mt-5 border-t-2 border-dashed border-[var(--ink)] pt-4" data-shocks-panel>
+		<div class="flex flex-wrap items-center justify-between gap-2">
+			<h3 class="font-display text-lg text-[var(--ink)] uppercase sm:text-xl">
+				Íconos de contexto (choques externos)
+			</h3>
+			<span class="font-sans text-xs font-bold text-[var(--gr)]">
+				Eventos globales o climáticos que afectaron cifras más allá del gobierno de turno
+			</span>
+		</div>
+
+		<div class="mt-3 space-y-2" data-shocks-list>
+			{
+				shocks.length === 0 ? (
+					<p class="border-2 border-dashed border-[var(--ink)] bg-white p-3 font-sans text-sm font-bold text-[var(--gr)]">
+						No hay choques externos globales etiquetados para este mandato en la serie.
+					</p>
+				) : (
+					shocks.map((shock) => (
+						<article class="flex items-start gap-3 border-2 border-[var(--ink)] bg-white p-3">
+							<span
+								class="inline-flex h-10 w-10 shrink-0 items-center justify-center border-2 border-[var(--ink)] bg-[var(--paper)] text-xl"
+								aria-hidden="true"
+							>
+								{shock.icon}
+							</span>
+							<div class="min-w-0 flex-1">
+								<div class="flex flex-wrap items-center gap-2">
+									<h4 class="font-display text-base text-[var(--ink)] uppercase">{shock.title}</h4>
+									<span class="poster-badge bg-[var(--cream)] text-[var(--ink)]">
+										Año {shock.yearIndexByMandate[mandate.slug] ?? shock.periodLabel}
+									</span>
+								</div>
+								<p class="mt-1 font-sans text-sm leading-snug font-bold text-[var(--ink)]">
+									{shock.summary}
+								</p>
+							</div>
+						</article>
+					))
+				)
+			}
+		</div>
+	</div>
+</section>
+
+<script>
+	import { MANDATES, getMandateBySlug, type MandateSlug } from "../../data/mandates";
+	import {
+		INDICATORS,
+		formatCutoffDate,
+		getDataStatusMeta,
+		type DataStatus,
+	} from "../../data/duel";
+	import {
+		ANNUAL_SERIES,
+		SERIES_INDICATOR_IDS,
+		getShocksForMandate,
+		type SeriesIndicatorId,
+	} from "../../data/series";
+
+	const root = document.querySelector<HTMLElement>("[data-annual-chart-root]");
+	if (root) {
+		const validSlugs = new Set(MANDATES.map((m) => m.slug));
+		const validSeriesIds = new Set(SERIES_INDICATOR_IDS);
+
+		const initialAttr = root.dataset.initialSlug as MandateSlug | undefined;
+		const params = new URLSearchParams(window.location.search);
+		const urlSlug = params.get("gobierno") as MandateSlug | null;
+
+		const state: {
+			slug: MandateSlug;
+			indicatorId: SeriesIndicatorId;
+			selectedYear: number;
+		} = {
+			slug:
+				urlSlug && validSlugs.has(urlSlug)
+					? urlSlug
+					: initialAttr && validSlugs.has(initialAttr)
+						? initialAttr
+						: "petro-2022",
+			indicatorId: "inflacion",
+			selectedYear: 1,
+		};
+
+		const subtitleEl = root.querySelector<HTMLElement>("[data-chart-subtitle]")!;
+		const sourceBtn = root.querySelector<HTMLButtonElement>("[data-chart-source]")!;
+		const tabBtns = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-series-tab]"));
+		const sliderEl = root.querySelector<HTMLInputElement>("[data-year-slider]")!;
+		const readoutEl = root.querySelector<HTMLElement>("[data-year-readout]")!;
+		const prevBtn = root.querySelector<HTMLButtonElement>("[data-year-prev]")!;
+		const nextBtn = root.querySelector<HTMLButtonElement>("[data-year-next]")!;
+		const yearBtns = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-year-btn]"));
+		const seriesTitleEl = root.querySelector<HTMLElement>("[data-chart-series-title]")!;
+		const statusBadgeEl = root.querySelector<HTMLElement>("[data-chart-status-badge]")!;
+		const svgWrapEl = root.querySelector<HTMLElement>("[data-chart-svg-wrap]")!;
+		const methodologyEl = root.querySelector<HTMLElement>("[data-chart-methodology]")!;
+		const activeLabelEl = root.querySelector<HTMLElement>("[data-active-year-label]")!;
+		const activeValueEl = root.querySelector<HTMLElement>("[data-active-year-value]")!;
+		const activeSourceEl = root.querySelector<HTMLElement>("[data-active-year-source]")!;
+		const yearCardsGridEl = root.querySelector<HTMLElement>("[data-year-cards-grid]")!;
+		const shocksListEl = root.querySelector<HTMLElement>("[data-shocks-list]")!;
+
+		function escapeHtml(text: string): string {
+			return text
+				.replace(/&/g, "&amp;")
+				.replace(/</g, "&lt;")
+				.replace(/>/g, "&gt;")
+				.replace(/"/g, "&quot;")
+				.replace(/'/g, "&#39;");
+		}
+
+		function badgeClasses(status: DataStatus): string {
+			switch (status) {
+				case "verified":
+					return "bg-[var(--ink)] text-white";
+				case "provisional":
+					return "bg-[var(--paper)] text-[var(--ink)]";
+				case "methodology-break":
+					return "bg-[#ffe1b5] text-[var(--ink)]";
+				case "unavailable":
+					return "bg-[var(--gr)] text-white";
+			}
+		}
+
+		function formatSeriesVal(val: number | null, unit: string): string {
+			if (val === null) return "Sin dato comparable";
+			const formatted = val.toLocaleString("es-CO", { maximumFractionDigits: 2 });
+			if (unit === "COP") return `$${formatted}`;
+			if (unit === "pts") return `${val > 0 ? "+" : ""}${formatted} pts`;
+			return `${formatted}%`;
+		}
+
+		function renderSvgChart() {
+			const entry = ANNUAL_SERIES[state.slug][state.indicatorId];
+			const shocks = getShocksForMandate(state.slug);
+			const width = 600;
+			const height = 220;
+			const padX = 72;
+			const padTop = 36;
+			const padBottom = 42;
+			const plotW = width - padX * 2;
+			const plotH = height - padTop - padBottom;
+
+			const xs = [0, 1, 2, 3].map((i) => padX + (i * plotW) / 3);
+			const nonNull = entry.values.filter((v): v is number => v !== null);
+
+			let minV = nonNull.length ? Math.min(...nonNull) : 0;
+			let maxV = nonNull.length ? Math.max(...nonNull) : 10;
+			if (minV === maxV) {
+				minV -= 1;
+				maxV += 1;
+			} else {
+				const pad = (maxV - minV) * 0.18;
+				minV -= pad;
+				maxV += pad;
+			}
+
+			const yFor = (val: number) =>
+				padTop + plotH - ((val - minV) / (maxV - minV)) * plotH;
+
+			// Selected year highlight band
+			const selIdx = state.selectedYear - 1;
+			const selX = xs[selIdx];
+
+			// Connect ONLY consecutive non-null points (never interpolate across null gaps)
+			const segments: string[] = [];
+			for (let i = 0; i < 3; i += 1) {
+				const v1 = entry.values[i];
+				const v2 = entry.values[i + 1];
+				if (v1 !== null && v2 !== null) {
+					segments.push(
+						`<line x1="${xs[i]}" y1="${yFor(v1).toFixed(1)}" x2="${xs[i + 1]}" y2="${yFor(v2).toFixed(1)}" stroke="#1f4fd8" stroke-width="4" />`,
+					);
+				}
+			}
+
+			const baselineZero =
+				minV < 0 && maxV > 0
+					? `<line x1="${padX - 18}" y1="${yFor(0).toFixed(1)}" x2="${width - padX + 18}" y2="${yFor(0).toFixed(1)}" stroke="#4b5875" stroke-width="1.5" stroke-dasharray="4 4" />`
+					: "";
+
+			const pointsMarkup = entry.values
+				.map((val, idx) => {
+					const x = xs[idx];
+					const isSelected = idx + 1 === state.selectedYear;
+					const shockAtYear = shocks.find((s) => s.yearIndexByMandate[state.slug] === idx + 1);
+					const shockBadge = shockAtYear
+						? `<text x="${x}" y="20" text-anchor="middle" font-size="16">${escapeHtml(shockAtYear.icon)}</text>`
+						: "";
+
+					if (val === null) {
+						const midY = padTop + plotH * 0.55;
+						return `
+							${shockBadge}
+							<rect x="${x - 38}" y="${midY - 12}" width="76" height="24" fill="#ffffff" stroke="#4b5875" stroke-width="2" stroke-dasharray="4 2" />
+							<text x="${x}" y="${midY + 4}" text-anchor="middle" font-family="Barlow Condensed, Arial, sans-serif" font-size="11" font-weight="800" fill="#4b5875">SIN DATO</text>
+							<text x="${x}" y="${height - 14}" text-anchor="middle" font-family="Barlow Condensed, Arial, sans-serif" font-size="13" font-weight="800" fill="${isSelected ? "#e4262c" : "#0a2a6b"}">AÑO ${idx + 1}</text>
+						`;
+					}
+
+					const y = yFor(val);
+					const labelText = formatSeriesVal(val, entry.unit);
+					const labelY = Math.max(padTop + 12, y - 14);
+					return `
+						${shockBadge}
+						<circle cx="${x}" cy="${y.toFixed(1)}" r="${isSelected ? 9 : 6}" fill="${isSelected ? "#e4262c" : "#0a2a6b"}" stroke="#ffd23f" stroke-width="3" />
+						<text x="${x}" y="${labelY.toFixed(1)}" text-anchor="middle" font-family="Barlow Condensed, Arial, sans-serif" font-size="14" font-weight="800" fill="#0a2a6b">${escapeHtml(labelText)}</text>
+						<text x="${x}" y="${height - 14}" text-anchor="middle" font-family="Barlow Condensed, Arial, sans-serif" font-size="13" font-weight="800" fill="${isSelected ? "#e4262c" : "#0a2a6b"}">AÑO ${idx + 1}</text>
+					`;
+				})
+				.join("");
+
+			svgWrapEl.innerHTML = `
+				<svg viewBox="0 0 ${width} ${height}" class="h-auto w-full" role="img" aria-label="Evolución anual ${escapeHtml(entry.indicatorId)} años 1 a 4">
+					<rect x="0" y="0" width="${width}" height="${height}" fill="#fff6d6" stroke="#0a2a6b" stroke-width="2" />
+					<rect x="${selX - 44}" y="4" width="88" height="${height - 8}" fill="#ffd23f" fill-opacity="0.48" />
+					${baselineZero}
+					${segments.join("")}
+					${pointsMarkup}
+				</svg>
+			`;
+		}
+
+		function render() {
+			const mandate = getMandateBySlug(state.slug) ?? MANDATES[0];
+			const entry = ANNUAL_SERIES[state.slug][state.indicatorId];
+			const indDef = INDICATORS.find((i) => i.id === state.indicatorId);
+			const shocks = getShocksForMandate(state.slug);
+			const meta = getDataStatusMeta(entry.status);
+
+			subtitleEl.textContent = `${mandate.name} (${mandate.period}) — Explora cada año y los choques globales externos.`;
+			seriesTitleEl.textContent = `${indDef?.title ?? state.indicatorId} (${entry.unit})`;
+
+			statusBadgeEl.textContent = meta.label;
+			statusBadgeEl.className = `poster-badge ${badgeClasses(entry.status)}`;
+
+			for (const tab of tabBtns) {
+				const active = tab.dataset.seriesTab === state.indicatorId;
+				tab.setAttribute("aria-selected", String(active));
+				tab.classList.toggle("!bg-[var(--ink)]", active);
+				tab.classList.toggle("!text-[var(--paper)]", active);
+				tab.classList.toggle("!bg-white", !active);
+				tab.classList.toggle("!text-[var(--ink)]", !active);
+			}
+
+			sliderEl.value = String(state.selectedYear);
+			const idx = state.selectedYear - 1;
+			readoutEl.textContent = entry.yearLabels[idx];
+
+			for (const btn of yearBtns) {
+				const yr = Number(btn.dataset.yearBtn);
+				const active = yr === state.selectedYear;
+				btn.setAttribute("aria-pressed", String(active));
+				btn.classList.toggle("poster-btn-primary", active);
+				btn.classList.toggle("poster-btn-secondary", !active);
+			}
+
+			prevBtn.disabled = state.selectedYear <= 1;
+			nextBtn.disabled = state.selectedYear >= 4;
+
+			const activeVal = entry.values[idx];
+			activeLabelEl.textContent = entry.yearLabels[idx];
+			activeValueEl.textContent = formatSeriesVal(activeVal, entry.unit);
+			activeSourceEl.textContent = `${entry.institution} · Corte ${formatCutoffDate(entry.cutoffDate)}`;
+
+			methodologyEl.textContent =
+				entry.methodologyNote ?? `Corte oficial: ${formatCutoffDate(entry.cutoffDate)}`;
+
+			yearCardsGridEl.innerHTML = entry.values
+				.map((val, i) => {
+					const active = i + 1 === state.selectedYear;
+					return `
+						<button
+							type="button"
+							data-year-card-select="${i + 1}"
+							class="min-h-[44px] cursor-pointer border-2 border-[var(--ink)] p-2.5 text-left transition-colors ${active ? "bg-[var(--paper)]" : "bg-white hover:bg-[var(--cream)]"}"
+						>
+							<p class="font-sans text-[11px] font-extrabold text-[var(--gr)] uppercase">
+								${escapeHtml(entry.yearLabels[i])}
+							</p>
+							<p class="mt-0.5 font-display text-lg text-[var(--ink)]">
+								${escapeHtml(formatSeriesVal(val, entry.unit))}
+							</p>
+						</button>
+					`;
+				})
+				.join("");
+
+			shocksListEl.innerHTML =
+				shocks.length === 0
+					? `<p class="border-2 border-dashed border-[var(--ink)] bg-white p-3 font-sans text-sm font-bold text-[var(--gr)]">No hay choques externos globales etiquetados para este mandato en la serie.</p>`
+					: shocks
+							.map((shock) => {
+								const shockYear = shock.yearIndexByMandate[state.slug];
+								const highlight = shockYear === state.selectedYear;
+								return `
+									<article class="flex items-start gap-3 border-2 border-[var(--ink)] p-3 ${highlight ? "bg-[var(--paper)]" : "bg-white"}">
+										<span class="inline-flex h-10 w-10 shrink-0 items-center justify-center border-2 border-[var(--ink)] bg-[var(--cream)] text-xl" aria-hidden="true">
+											${escapeHtml(shock.icon)}
+										</span>
+										<div class="min-w-0 flex-1">
+											<div class="flex flex-wrap items-center gap-2">
+												<h4 class="font-display text-base text-[var(--ink)] uppercase">${escapeHtml(shock.title)}</h4>
+												<span class="poster-badge bg-[var(--cream)] text-[var(--ink)]">
+													Año ${escapeHtml(String(shockYear ?? shock.periodLabel))}
+												</span>
+											</div>
+											<p class="mt-1 font-sans text-sm leading-snug font-bold text-[var(--ink)]">
+												${escapeHtml(shock.summary)}
+											</p>
+										</div>
+									</article>
+								`;
+							})
+							.join("");
+
+			renderSvgChart();
+		}
+
+		for (const tab of tabBtns) {
+			tab.addEventListener("click", () => {
+				const id = tab.dataset.seriesTab as SeriesIndicatorId;
+				if (validSeriesIds.has(id)) {
+					state.indicatorId = id;
+					render();
+				}
+			});
+		}
+
+		sliderEl.addEventListener("input", () => {
+			state.selectedYear = Math.min(4, Math.max(1, Number(sliderEl.value) || 1));
+			render();
+		});
+
+		prevBtn.addEventListener("click", () => {
+			if (state.selectedYear > 1) {
+				state.selectedYear -= 1;
+				render();
+			}
+		});
+
+		nextBtn.addEventListener("click", () => {
+			if (state.selectedYear < 4) {
+				state.selectedYear += 1;
+				render();
+			}
+		});
+
+		for (const btn of yearBtns) {
+			btn.addEventListener("click", () => {
+				const yr = Number(btn.dataset.yearBtn);
+				if (yr >= 1 && yr <= 4) {
+					state.selectedYear = yr;
+					render();
+				}
+			});
+		}
+
+		yearCardsGridEl.addEventListener("click", (event) => {
+			const cardBtn = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>(
+				"[data-year-card-select]",
+			);
+			if (cardBtn) {
+				const yr = Number(cardBtn.dataset.yearCardSelect);
+				if (yr >= 1 && yr <= 4) {
+					state.selectedYear = yr;
+					render();
+				}
+			}
+		});
+
+		sourceBtn.addEventListener("click", () => {
+			const mandate = getMandateBySlug(state.slug);
+			const entry = ANNUAL_SERIES[state.slug][state.indicatorId];
+			const indDef = INDICATORS.find((i) => i.id === state.indicatorId);
+			window.dispatchEvent(
+				new CustomEvent("duelo:open-source", {
+					detail: {
+						indicatorTitle: `${indDef?.title ?? state.indicatorId} — Serie anual`,
+						indicatorQuestion: indDef?.question,
+						mandateName: mandate?.name ?? state.slug,
+						period: mandate?.period,
+						deltaText: entry.values
+							.map((v, i) => `Año ${i + 1}: ${formatSeriesVal(v, entry.unit)}`)
+							.join(" · "),
+						institution: entry.institution,
+						seriesName: entry.seriesName,
+						sourceUrl: entry.sourceUrl,
+						cutoffDate: entry.cutoffDate,
+						status: entry.status,
+						methodologyNote: entry.methodologyNote,
+					},
+				}),
+			);
+		});
+
+		window.addEventListener("duelo:mandate-change", (event) => {
+			const custom = event as CustomEvent<{ slug?: MandateSlug }>;
+			if (custom.detail?.slug && validSlugs.has(custom.detail.slug)) {
+				state.slug = custom.detail.slug;
+				state.selectedYear = 1;
+				render();
+			}
+		});
+
+		render();
+	}
+</script>

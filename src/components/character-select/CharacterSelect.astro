@@ -1,6 +1,7 @@
 ﻿---
-import type { MandateSummary } from "../../data/mandates";
-import { INDICATORS, DEFAULT_INDICATOR_IDS } from "../../data/duel";
+import { getChampionAvatarSrc, getMandateBySlug, type MandateSummary } from "../../data/mandates";
+import { INDICATORS, DEFAULT_INDICATOR_IDS, buildDuelUrl } from "../../data/duel";
+import { CLASSIC_DUELS, getDuelOfTheDay } from "../../data/series";
 import PosterButton from "../ui/PosterButton.astro";
 import DuelCurtain from "../ui/DuelCurtain.astro";
 import CornerSlot from "./CornerSlot.astro";
@@ -11,6 +12,21 @@ interface Props {
 }
 
 const { mandates } = Astro.props;
+const dailyDuel = getDuelOfTheDay();
+const classicDuelCards = CLASSIC_DUELS.map((duel) => {
+  const blue = getMandateBySlug(duel.blue);
+  const red = getMandateBySlug(duel.red);
+  return {
+    ...duel,
+    blue,
+    red,
+    href: buildDuelUrl({
+      blue: duel.blue,
+      red: duel.red,
+      windowMode: duel.windowMode,
+    }),
+  };
+}).filter((item) => item.blue && item.red);
 ---
 
 <section
@@ -41,7 +57,7 @@ const { mandates } = Astro.props;
       <div class="vs-badge mb-3 font-display text-[clamp(48px,6vw,68px)] leading-none text-[var(--red)] select-none">
         VS
       </div>
-      <PosterButton href="/duelo" disabled data-start-duel>
+      <PosterButton href="/duelo/" disabled data-start-duel class="min-h-[44px]">
         COMENZAR DUELO
       </PosterButton>
       <p
@@ -54,7 +70,7 @@ const { mandates } = Astro.props;
       <PosterButton
         variant="secondary"
         size="sm"
-        class="mt-1.5"
+        class="mt-1.5 min-h-[44px]"
         data-random-duel
       >
         <span aria-hidden="true">🎲</span>
@@ -88,7 +104,7 @@ const { mandates } = Astro.props;
       <div class="flex flex-wrap items-center gap-2">
         <button
           type="button"
-          class="poster-btn poster-btn-secondary px-3 py-1.5 text-xs"
+          class="poster-btn poster-btn-secondary min-h-[44px] px-3 py-1.5 text-xs"
           aria-expanded="false"
           data-toggle-rounds
         >
@@ -107,7 +123,7 @@ const { mandates } = Astro.props;
         </p>
         <button
           type="button"
-          class="font-sans text-xs font-extrabold text-[var(--blue)] underline hover:text-[var(--red)]"
+          class="inline-flex min-h-[44px] items-center font-sans text-xs font-extrabold text-[var(--blue)] underline hover:text-[var(--red)]"
           data-reset-rounds
         >
           Restaurar 6 principales
@@ -124,7 +140,7 @@ const { mandates } = Astro.props;
             <button
               type="button"
               class:list={[
-                "poster-pill cursor-pointer transition-colors",
+                "poster-pill min-h-[44px] cursor-pointer px-3 py-2 transition-colors",
                 active
                   ? "!border-[var(--ink)] !bg-[var(--ink)] !text-[var(--paper)]"
                   : "!bg-white !text-[var(--ink)] hover:!bg-[var(--paper)]",
@@ -152,6 +168,163 @@ const { mandates } = Astro.props;
       <MandateCard mandate={m} index={index} />
     ))}
   </div>
+
+  <!-- Duelo del día + Duelos clásicos -->
+  <section class="mt-8 space-y-6" aria-labelledby="quick-duels-heading">
+    <div class="poster-box p-4 sm:p-6">
+      <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div class="min-w-0 flex-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="poster-badge bg-[var(--red)] px-2.5 py-1 text-xs text-white">
+              DUELO DEL DÍA
+            </span>
+            <span class="font-sans text-xs font-extrabold tracking-wider text-[var(--gr)] uppercase">
+              Cartelera · {dailyDuel.dateKey}
+            </span>
+          </div>
+          <h2
+            id="quick-duels-heading"
+            class="mt-2 font-display text-2xl leading-tight text-[var(--ink)] uppercase sm:text-3xl"
+          >
+            <span class="text-[var(--blue)]">◆ {dailyDuel.blue.shortName}</span>
+            {" vs "}
+            <span class="text-[var(--red)]">▲ {dailyDuel.red.shortName}</span>
+          </h2>
+          <p class="mt-1 font-sans text-sm font-bold text-[var(--gr)]">
+            {dailyDuel.blue.period} frente a {dailyDuel.red.period} en los 6 indicadores principales.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="flex items-center gap-2" aria-hidden="true">
+            <img
+              src={getChampionAvatarSrc(dailyDuel.blue)}
+              alt=""
+              width="56"
+              height="64"
+              loading="lazy"
+              decoding="async"
+              class="h-16 w-14 border-2 border-[var(--ink)] bg-[var(--blue)] object-contain object-bottom"
+            />
+            <span class="font-display text-lg text-[var(--red)]">VS</span>
+            <img
+              src={getChampionAvatarSrc(dailyDuel.red)}
+              alt=""
+              width="56"
+              height="64"
+              loading="lazy"
+              decoding="async"
+              class="h-16 w-14 border-2 border-[var(--ink)] bg-[var(--red)] object-contain object-bottom"
+            />
+          </div>
+          <PosterButton href={dailyDuel.url} class="min-h-[44px]">
+            VER DUELO DEL DÍA →
+          </PosterButton>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+        <h3 class="font-display text-xl text-[var(--ink)] uppercase sm:text-2xl">
+          Duelos clásicos
+        </h3>
+        <p class="font-sans text-xs font-extrabold tracking-wider text-[var(--gr)] uppercase">
+          Combates directos en un clic
+        </p>
+      </div>
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {classicDuelCards.map((duel) => (
+          <a
+            href={duel.href}
+            class="poster-box-sm group flex min-h-[120px] flex-col justify-between !bg-white p-4 transition-colors hover:!bg-[var(--cream)]"
+          >
+            <div>
+              <div class="flex flex-wrap items-center gap-1.5 font-sans text-[11px] font-extrabold uppercase">
+                <span class="poster-badge pattern-blue text-white">◆ {duel.blue!.shortName}</span>
+                <span class="text-[var(--ink)]">vs</span>
+                <span class="poster-badge pattern-red text-white">▲ {duel.red!.shortName}</span>
+              </div>
+              <h4 class="mt-2 font-display text-lg leading-tight text-[var(--ink)] uppercase group-hover:text-[var(--red)]">
+                {duel.title}
+              </h4>
+              <p class="mt-1 font-sans text-sm leading-snug font-bold text-[var(--gr)]">
+                {duel.subtitle}
+              </p>
+            </div>
+            <span class="mt-3 inline-flex min-h-[44px] items-center font-sans text-xs font-extrabold tracking-wider text-[var(--blue)] uppercase group-hover:underline">
+              Abrir duelo →
+            </span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Feature Navigation CTA Cards -->
+  <section class="mt-8" aria-labelledby="explore-more-heading">
+    <h2
+      id="explore-more-heading"
+      class="mb-3 font-display text-xl text-[var(--ink)] uppercase sm:text-2xl"
+    >
+      Explora más herramientas
+    </h2>
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <a
+        href="/bolsillo/"
+        class="poster-box-sm group flex flex-col justify-between !bg-[var(--cream)] p-4 transition-colors hover:!bg-white"
+      >
+        <div>
+          <span class="poster-badge bg-[var(--paper)] text-[var(--ink)]">CALCULADORA</span>
+          <h3 class="mt-2 font-display text-xl text-[var(--ink)] uppercase group-hover:text-[var(--red)]">
+            Tu bolsillo
+          </h3>
+          <p class="mt-1 font-sans text-sm leading-snug font-bold text-[var(--gr)]">
+            Ingresa tu salario mensual y mira cuántos dólares o galones de gasolina comprabas al inicio y al final de cada gobierno.
+          </p>
+        </div>
+        <span class="mt-3 inline-flex min-h-[44px] items-center font-sans text-xs font-extrabold tracking-wider text-[var(--ink)] uppercase underline">
+          Calcular poder de compra →
+        </span>
+      </a>
+
+      <a
+        href="/ranking/"
+        class="poster-box-sm group flex flex-col justify-between !bg-[var(--cream)] p-4 transition-colors hover:!bg-white"
+      >
+        <div>
+          <span class="poster-badge bg-[var(--paper)] text-[var(--ink)]">TABLA DE POSICIONES</span>
+          <h3 class="mt-2 font-display text-xl text-[var(--ink)] uppercase group-hover:text-[var(--red)]">
+            Ranking de los 12
+          </h3>
+          <p class="mt-1 font-sans text-sm leading-snug font-bold text-[var(--gr)]">
+            ¿Quién tuvo la inflación más baja o el mejor crecimiento? Ordena los 12 mandatos por indicador y comparte la tabla.
+          </p>
+        </div>
+        <span class="mt-3 inline-flex min-h-[44px] items-center font-sans text-xs font-extrabold tracking-wider text-[var(--ink)] uppercase underline">
+          Ver ranking completo →
+        </span>
+      </a>
+
+      <a
+        href="/ficha/"
+        class="poster-box-sm group flex flex-col justify-between !bg-[var(--cream)] p-4 transition-colors hover:!bg-white"
+      >
+        <div>
+          <span class="poster-badge bg-[var(--paper)] text-[var(--ink)]">HISTORIAL AÑO A AÑO</span>
+          <h3 class="mt-2 font-display text-xl text-[var(--ink)] uppercase group-hover:text-[var(--red)]">
+            Ficha de gobierno
+          </h3>
+          <p class="mt-1 font-sans text-sm leading-snug font-bold text-[var(--gr)]">
+            Adivina antes de ver si cada cifra mejoró, revisa la línea de años 1 a 4 y los choques globales de cada mandato.
+          </p>
+        </div>
+        <span class="mt-3 inline-flex min-h-[44px] items-center font-sans text-xs font-extrabold tracking-wider text-[var(--ink)] uppercase underline">
+          Abrir ficha individual →
+        </span>
+      </a>
+    </div>
+  </section>
 </section>
 
 <DuelCurtain hidden />
@@ -159,10 +332,12 @@ const { mandates } = Astro.props;
 <script>
   import { populateCurtain, playCurtainClose } from "../../lib/animations";
   import {
+    buildDuelUrl,
     DEFAULT_INDICATOR_IDS,
     INDICATORS,
     type IndicatorId,
   } from "../../data/duel";
+  import type { MandateSlug } from "../../data/mandates";
 
   interface MandateData {
     slug: string;
@@ -241,11 +416,11 @@ const { mandates } = Astro.props;
     let launching = false;
 
     function buildDuelHref(blueSlug: string, redSlug: string): string {
-      const isDefault =
-        state.rounds.length === DEFAULT_INDICATOR_IDS.length &&
-        state.rounds.every((id, idx) => id === DEFAULT_INDICATOR_IDS[idx]);
-      const base = `/duelo?azul=${blueSlug}&rojo=${redSlug}`;
-      return isDefault ? base : `${base}&rondas=${state.rounds.join(",")}`;
+      return buildDuelUrl({
+        blue: blueSlug as MandateSlug,
+        red: redSlug as MandateSlug,
+        rounds: state.rounds,
+      });
     }
 
     function renderRoundsUI() {
@@ -388,9 +563,9 @@ const { mandates } = Astro.props;
           m.el.querySelector<HTMLElement>("[data-card-corner]");
         if (cornerBadge) {
           cornerBadge.classList.toggle("hidden", !selected);
-          cornerBadge.classList.toggle("bg-[var(--blue)]", isBlue);
-          cornerBadge.classList.toggle("bg-[var(--red)]", isRed);
-          cornerBadge.textContent = isBlue ? "AZUL" : isRed ? "ROJA" : "";
+          cornerBadge.classList.toggle("pattern-blue", isBlue);
+          cornerBadge.classList.toggle("pattern-red", isRed);
+          cornerBadge.textContent = isBlue ? "◆ AZUL" : isRed ? "▲ ROJA" : "";
         }
       }
 
@@ -411,7 +586,7 @@ const { mandates } = Astro.props;
         startBtn.href =
           ready && state.blue && state.red
             ? buildDuelHref(state.blue, state.red)
-            : "/duelo";
+            : "/duelo/";
       }
 
       if (hintEl) {

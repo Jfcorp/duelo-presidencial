@@ -1,0 +1,446 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { SITE_CONFIG, buildReportErrorUrl } from "../config/site";
+import { MANDATES } from "../data/mandates";
+import {
+	INDICATORS,
+	OFFICIAL_RESULTS,
+	ONGOING_WINDOW_DAYS,
+	formatCutoffDate,
+	getDataStatusMeta,
+	type DataStatus,
+} from "../data/duel";
+
+const reportHref = buildReportErrorUrl({ page: "datos" });
+
+const statusLegend: Array<{
+	status: DataStatus;
+	badgeCls: string;
+	description: string;
+}> = [
+	{
+		status: "verified",
+		badgeCls: "bg-[var(--ink)] text-white",
+		description:
+			"Cifra oficial consolidada de cierre institucional, con metodología homogénea entre inicio y final del periodo.",
+	},
+	{
+		status: "provisional",
+		badgeCls: "bg-[var(--paper)] text-[var(--ink)]",
+		description:
+			"Gobierno en curso o corte parcial (por ejemplo, los primeros ~130 días desde el 7 de agosto de 2026) sujeto a consolidación posterior.",
+	},
+	{
+		status: "methodology-break",
+		badgeCls: "bg-[#ffe1b5] text-[var(--ink)]",
+		description:
+			"Serie oficial empalmada o con corte calendario distinto (por ejemplo, transición ECH→GEIH 2006, cambio a TRM en 1991 o IPC diciembre–diciembre).",
+	},
+	{
+		status: "unavailable",
+		badgeCls: "bg-[var(--gr)] text-white",
+		description:
+			"No existe serie oficial comparable ni corte equivalente. El proyecto nunca inventa, extrapola ni prorratea cifras faltantes.",
+	},
+];
+
+// Build verifiable source directory grouped by institution from OFFICIAL_RESULTS
+interface DirectorySeriesItem {
+	indicatorTitle: string;
+	seriesName: string;
+	sourceUrl: string;
+	latestCutoff: string;
+}
+
+const byInstitution = new Map<string, Map<string, DirectorySeriesItem>>();
+
+for (const mandate of MANDATES) {
+	for (const ind of INDICATORS) {
+		const rec = OFFICIAL_RESULTS[mandate.slug][ind.id];
+		if (!byInstitution.has(rec.institution)) {
+			byInstitution.set(rec.institution, new Map());
+		}
+		const seriesMap = byInstitution.get(rec.institution)!;
+		const key = `${ind.id}::${rec.sourceUrl}`;
+		const existing = seriesMap.get(key);
+		if (!existing || rec.cutoffDate > existing.latestCutoff) {
+			seriesMap.set(key, {
+				indicatorTitle: ind.title,
+				seriesName: rec.seriesName,
+				sourceUrl: rec.sourceUrl,
+				latestCutoff: rec.cutoffDate,
+			});
+		}
+	}
+}
+
+const institutionGroups = Array.from(byInstitution.entries()).map(([institution, map]) => ({
+	institution,
+	items: Array.from(map.values()),
+}));
+---
+
+<Layout
+	title="¿De dónde salen los datos? — Duelo Presidencial"
+	description="Metodología oficial, fechas de corte, empalmes estadísticos, directorio completo de fuentes e independencia editorial de Duelo Presidencial."
+	canonicalPath="/datos/"
+	activeNav="datos"
+>
+	<section
+		class="mx-auto w-full max-w-[1040px] px-4 pt-6 pb-12 sm:px-6 sm:pt-8"
+		aria-labelledby="datos-title"
+		data-datos-root
+	>
+		<header class="mb-6 text-center sm:mb-8">
+			<span class="poster-badge inline-flex min-h-[36px] items-center bg-[var(--ink)] px-3 py-1 text-xs text-[var(--paper)]">
+				{SITE_CONFIG.dataCutoffSeal}
+			</span>
+			<h1
+				id="datos-title"
+				class="poster-title poster-title-shadow mx-auto mt-3 block text-[clamp(34px,7vw,66px)]"
+			>
+				¿De dónde salen los datos?
+			</h1>
+			<p class="poster-subtitle mt-3 text-[clamp(18px,2.8vw,24px)]">
+				Cifras verificables de entidades oficiales colombianas, sin proyecciones ni estimaciones propias.
+			</p>
+		</header>
+
+		<!-- Editorial Independence & Report Error CTA -->
+		<section class="poster-box mb-6 p-4 sm:p-6" aria-labelledby="independence-heading">
+			<div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+				<div class="max-w-2xl space-y-2">
+					<p class="poster-kicker text-[var(--gr)]">INDEPENDENCIA Y FINANCIACIÓN</p>
+					<h2 id="independence-heading" class="font-display text-2xl text-[var(--ink)] uppercase">
+						Quién hace y financia este sitio
+					</h2>
+					<p class="font-sans text-base leading-snug font-bold text-[var(--ink)]">
+						{SITE_CONFIG.independenceStatement}
+					</p>
+					<p class="font-sans text-sm leading-snug font-bold text-[var(--gr)]">
+						Responsable editorial: <strong class="text-[var(--ink)]">{SITE_CONFIG.authorName}</strong>.{" "}
+						{SITE_CONFIG.fundingStatement}
+					</p>
+					<p class="font-sans text-xs font-extrabold text-[var(--ink)]">
+						Sello general del sitio: {SITE_CONFIG.dataCutoffSeal} (el gobierno en curso incluye cortes mensuales provisionales verificados hasta diciembre de 2026).
+					</p>
+				</div>
+
+				<div class="flex flex-col gap-2.5 sm:flex-row md:flex-col">
+					<a
+						href={reportHref}
+						class="poster-btn poster-btn-primary min-h-[44px] px-4 py-2 font-sans text-xs font-extrabold sm:text-sm"
+					>
+						Reportar un error
+					</a>
+					<button
+						type="button"
+						data-open-report-dialog
+						class="poster-btn poster-btn-secondary min-h-[44px] px-4 py-2 font-sans text-xs font-extrabold sm:text-sm"
+					>
+						Formulario guiado de corrección
+					</button>
+				</div>
+			</div>
+		</section>
+
+		<!-- Status Tags Legend -->
+		<section class="poster-box-sm mb-6 !bg-white p-4 sm:p-6" aria-labelledby="status-legend-heading">
+			<h2 id="status-legend-heading" class="font-display text-2xl text-[var(--ink)] uppercase">
+				Qué significa cada etiqueta de estado
+			</h2>
+			<div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+				{
+					statusLegend.map((item) => {
+						const meta = getDataStatusMeta(item.status);
+						return (
+							<article class="border-2 border-[var(--ink)] bg-[var(--cream)] p-3.5">
+								<span class:list={["poster-badge px-2.5 py-1 text-xs", item.badgeCls]}>
+									{meta.label}
+								</span>
+								<p class="mt-2 font-sans text-sm leading-snug font-bold text-[var(--ink)]">
+									{item.description}
+								</p>
+							</article>
+						);
+					})
+				}
+			</div>
+		</section>
+
+		<!-- Splicing (Empalmes) & Equal-Window Methodology -->
+		<section class="poster-box-sm mb-6 !bg-[var(--cream)] p-4 sm:p-6" aria-labelledby="methodology-heading">
+			<h2 id="methodology-heading" class="font-display text-2xl text-[var(--ink)] uppercase">
+				Empalmes estadísticos y reglas de comparación
+			</h2>
+			<div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+				<article class="border-2 border-[var(--ink)] bg-white p-4">
+					<h3 class="font-display text-lg text-[var(--ink)] uppercase">
+						1. Desempleo: ECH → GEIH (2006) y promedio anual
+					</h3>
+					<p class="mt-1.5 font-sans text-sm leading-snug font-bold text-[var(--ink)]">
+						Entre 1982 y 2000 el DANE medía desempleo urbano (ENH 7 áreas), no comparable con la serie nacional actual; por eso Betancur a Pastrana aparecen como <em>Sin dato comparable</em>. En julio de 2006 se pasó de la ECH a la GEIH, por lo que Uribe I lleva etiqueta <em>Empalmado</em>. En mandato completo solo comparamos promedios anuales cerrados: el gobierno en curso no mezcla 2 meses estacionales con cuatrienios completos.
+					</p>
+				</article>
+
+				<article class="border-2 border-[var(--ink)] bg-white p-4">
+					<h3 class="font-display text-lg text-[var(--ink)] uppercase">
+						2. Dólar: tasa oficial (1982–1991) → TRM
+					</h3>
+					<p class="mt-1.5 font-sans text-sm leading-snug font-bold text-[var(--ink)]">
+						La Tasa Representativa del Mercado (TRM) entró en vigencia en noviembre de 1991. Para Betancur, Barco y el arranque de Gaviria se usa la tasa de cambio oficial promedio anual del régimen de minidevaluaciones (<em>crawling-peg</em>), etiquetada como <em>Empalmado</em>. Desde 1994 se compara exactamente TRM certificada del 7 de agosto.
+					</p>
+				</article>
+
+				<article class="border-2 border-[var(--ink)] bg-white p-4">
+					<h3 class="font-display text-lg text-[var(--ink)] uppercase">
+						3. Inflación (IPC): corte calendario vs 7 de agosto
+					</h3>
+					<p class="mt-1.5 font-sans text-sm leading-snug font-bold text-[var(--ink)]">
+						Históricamente el DANE consolidó la serie IPC con corte diciembre–diciembre (1982–2018), mientras que desde 2022–2026 se documenta el corte constitucional de agosto (7 de agosto). Cuando un mandato usa referencia diciembre o mixta (Duque: dic 2018 vs ago 2022) se etiqueta explícitamente como <em>Empalmado</em> para que el lector conozca el corte exacto.
+					</p>
+				</article>
+
+				<article class="border-2 border-[var(--ink)] bg-white p-4">
+					<h3 class="font-display text-lg text-[var(--ink)] uppercase">
+						4. Regla «Mismo tiempo de gobierno» (~{ONGOING_WINDOW_DAYS} días)
+					</h3>
+					<p class="mt-1.5 font-sans text-sm leading-snug font-bold text-[var(--ink)]">
+						Cuando se enfrenta un gobierno en curso contra mandatos de 4 años, el modo <em>Mismo tiempo de gobierno</em> compara únicamente los primeros ~130 días desde la posesión (7 de agosto a mitad de diciembre del año inicial) en las series donde existe dato oficial subanual verificado (TRM, tasa BanRep, IPC mensual y GEIH mensual reciente). Donde no existe corte histórico equivalente, se muestra <em>Sin dato comparable</em>.
+					</p>
+				</article>
+			</div>
+		</section>
+
+		<!-- Full Source Directory -->
+		<section class="poster-box p-4 sm:p-6" aria-labelledby="directory-heading">
+			<div class="flex flex-wrap items-baseline justify-between gap-2 border-b-2 border-dashed border-[var(--ink)] pb-3">
+				<h2 id="directory-heading" class="font-display text-2xl text-[var(--ink)] uppercase">
+					Directorio oficial de fuentes
+				</h2>
+				<span class="font-sans text-xs font-extrabold text-[var(--gr)] uppercase">
+					{institutionGroups.length} instituciones y enlaces directos
+				</span>
+			</div>
+
+			<div class="mt-4 space-y-4">
+				{
+					institutionGroups.map((group) => (
+						<article class="border-2 border-[var(--ink)] bg-white p-4">
+							<h3 class="font-display text-xl text-[var(--ink)] uppercase">
+								{group.institution}
+							</h3>
+							<ul class="mt-2.5 divide-y divide-dashed divide-[var(--ink)]">
+								{group.items.map((item) => (
+									<li class="flex flex-wrap items-center justify-between gap-2 py-2.5">
+										<div class="min-w-0 flex-1">
+											<p class="font-sans text-sm font-extrabold text-[var(--ink)]">
+												{item.indicatorTitle}: <span class="font-bold">{item.seriesName}</span>
+											</p>
+											<p class="font-sans text-xs font-bold text-[var(--gr)]">
+												Último corte registrado: {formatCutoffDate(item.latestCutoff)}
+											</p>
+										</div>
+										<a
+											href={item.sourceUrl}
+											target="_blank"
+											rel="noopener noreferrer"
+											class="poster-btn poster-btn-secondary min-h-[44px] shrink-0 px-3 py-1.5 font-sans text-xs font-extrabold"
+										>
+											Ir a fuente ↗
+										</a>
+									</li>
+								))}
+							</ul>
+						</article>
+					))
+				}
+			</div>
+		</section>
+	</section>
+
+	<!-- Guided Report Error Dialog -->
+	<dialog
+		data-report-dialog
+		aria-labelledby="report-dialog-title"
+		aria-modal="true"
+		class="source-dialog m-auto w-[min(94vw,560px)] max-h-[88dvh] overflow-y-auto rounded-none border-[3px] border-[var(--ink)] bg-[var(--cream)] p-0 text-[var(--ink)] shadow-[8px_8px_0_var(--ink)]"
+	>
+		<div class="flex items-center justify-between gap-3 border-b-[3px] border-[var(--ink)] bg-[var(--ink)] px-4 py-3 text-[var(--paper)]">
+			<h2 id="report-dialog-title" class="font-display text-lg uppercase sm:text-xl">
+				Reportar un error en los datos
+			</h2>
+			<button
+				type="button"
+				data-report-close
+				aria-label="Cerrar formulario de reporte"
+				class="poster-btn poster-btn-secondary min-h-[44px] min-w-[44px] px-3 py-1 font-sans text-sm font-extrabold"
+			>
+				✕
+			</button>
+		</div>
+
+		<form class="space-y-4 p-4 sm:p-6" data-report-form>
+			<div>
+				<label for="report-mandate" class="block font-sans text-xs font-extrabold uppercase">
+					Gobierno involucrado
+				</label>
+				<select
+					id="report-mandate"
+					data-report-mandate
+					class="mt-1 min-h-[44px] w-full border-[3px] border-[var(--ink)] bg-white px-3 py-2 font-sans text-sm font-extrabold text-[var(--ink)]"
+				>
+					<option value="">General / Todos los gobiernos</option>
+					{
+						MANDATES.map((m) => (
+							<option value={m.slug}>{m.name} ({m.period})</option>
+						))
+					}
+				</select>
+			</div>
+
+			<div>
+				<label for="report-indicator" class="block font-sans text-xs font-extrabold uppercase">
+					Indicador
+				</label>
+				<select
+					id="report-indicator"
+					data-report-indicator
+					class="mt-1 min-h-[44px] w-full border-[3px] border-[var(--ink)] bg-white px-3 py-2 font-sans text-sm font-extrabold text-[var(--ink)]"
+				>
+					<option value="">Metodología general / otro</option>
+					{
+						INDICATORS.map((ind) => (
+							<option value={ind.id}>{ind.title}</option>
+						))
+					}
+				</select>
+			</div>
+
+			<div>
+				<label for="report-note" class="block font-sans text-xs font-extrabold uppercase">
+					Detalle de la corrección y enlace oficial
+				</label>
+				<textarea
+					id="report-note"
+					rows="4"
+					data-report-note
+					placeholder="Ej: En inflación de 2018 el corte oficial del DANE fue..."
+					class="mt-1 w-full border-[3px] border-[var(--ink)] bg-white p-3 font-sans text-sm font-bold text-[var(--ink)]"
+				></textarea>
+			</div>
+
+			<div class="flex flex-wrap items-center gap-2">
+				<a
+					href={reportHref}
+					data-report-mailto
+					class="poster-btn poster-btn-primary min-h-[44px] px-4 py-2 font-sans text-xs font-extrabold sm:text-sm"
+				>
+					Enviar reporte
+				</a>
+				<button
+					type="button"
+					data-report-copy
+					class="poster-btn poster-btn-secondary min-h-[44px] px-4 py-2 font-sans text-xs font-extrabold sm:text-sm"
+				>
+					Copiar texto del reporte
+				</button>
+			</div>
+
+			<p
+				class="min-h-[20px] font-sans text-xs font-extrabold text-[var(--blue)]"
+				data-report-feedback
+				aria-live="polite"
+			></p>
+		</form>
+	</dialog>
+</Layout>
+
+<script>
+	import { buildReportErrorUrl } from "../config/site";
+
+	const openBtn = document.querySelector<HTMLButtonElement>("[data-open-report-dialog]");
+	const dialog = document.querySelector<HTMLDialogElement>("[data-report-dialog]");
+
+	if (openBtn && dialog) {
+		const closeBtn = dialog.querySelector<HTMLButtonElement>("[data-report-close]")!;
+		const mandateEl = dialog.querySelector<HTMLSelectElement>("[data-report-mandate]")!;
+		const indicatorEl = dialog.querySelector<HTMLSelectElement>("[data-report-indicator]")!;
+		const noteEl = dialog.querySelector<HTMLTextAreaElement>("[data-report-note]")!;
+		const mailtoEl = dialog.querySelector<HTMLAnchorElement>("[data-report-mailto]")!;
+		const copyBtn = dialog.querySelector<HTMLButtonElement>("[data-report-copy]")!;
+		const feedbackEl = dialog.querySelector<HTMLElement>("[data-report-feedback]")!;
+
+		let lastTrigger: HTMLElement | null = null;
+
+		function buildReportSummary(): string {
+			const lines = [
+				"Corrección de datos — Duelo Presidencial",
+				`Página: /datos/`,
+				mandateEl.value ? `Gobierno: ${mandateEl.value}` : "Gobierno: General",
+				indicatorEl.value ? `Indicador: ${indicatorEl.value}` : "Indicador: General",
+				"",
+				"Detalle:",
+				noteEl.value.trim() || "(Sin detalle escrito todavía)",
+			];
+			return lines.join("\n");
+		}
+
+		function syncReportLink() {
+			const baseUrl = buildReportErrorUrl({
+				page: "datos",
+				blue: mandateEl.value || undefined,
+				indicator: indicatorEl.value || undefined,
+			});
+			const note = noteEl.value.trim();
+			if (!note) {
+				mailtoEl.href = baseUrl;
+				return;
+			}
+			if (baseUrl.startsWith("mailto:")) {
+				const extra = encodeURIComponent(`\nDetalle:\n${note}\n`);
+				mailtoEl.href = `${baseUrl}${extra}`;
+				return;
+			}
+			try {
+				const url = new URL(baseUrl);
+				const existingBody = url.searchParams.get("body") ?? "";
+				const separator = existingBody && !existingBody.endsWith("\n") ? "\n" : "";
+				url.searchParams.set("body", `${existingBody}${separator}\nDetalle:\n${note}\n`);
+				mailtoEl.href = url.toString();
+			} catch {
+				mailtoEl.href = baseUrl;
+			}
+		}
+
+		openBtn.addEventListener("click", () => {
+			lastTrigger = openBtn;
+			feedbackEl.textContent = "";
+			syncReportLink();
+			dialog.showModal();
+			closeBtn.focus();
+		});
+
+		closeBtn.addEventListener("click", () => dialog.close());
+		dialog.addEventListener("click", (event) => {
+			if (event.target === dialog) dialog.close();
+		});
+		dialog.addEventListener("close", () => {
+			if (lastTrigger?.isConnected) lastTrigger.focus();
+		});
+
+		mandateEl.addEventListener("change", syncReportLink);
+		indicatorEl.addEventListener("change", syncReportLink);
+		noteEl.addEventListener("input", syncReportLink);
+
+		copyBtn.addEventListener("click", async () => {
+			const text = buildReportSummary();
+			try {
+				await navigator.clipboard.writeText(text);
+				feedbackEl.textContent = "Resumen del reporte copiado al portapapeles.";
+			} catch {
+				feedbackEl.textContent = "No se pudo copiar automáticamente; usa el botón Enviar reporte.";
+			}
+		});
+	}
+</script>
