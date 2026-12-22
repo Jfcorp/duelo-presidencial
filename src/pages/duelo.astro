@@ -1,12 +1,15 @@
 ---
 import Layout from "../layouts/Layout.astro";
-import TickerBar from "../components/ui/TickerBar.astro";
 import DuelArena from "../components/duel/DuelArena.astro";
+import ShareVerdictPanel from "../components/duel/ShareVerdictPanel.astro";
 ---
 
-<Layout title="El Duelo — Duelo Presidencial">
-	<TickerBar />
-	<main>
-		<DuelArena />
-	</main>
+<Layout
+	title="El Duelo — Duelo Presidencial"
+	description="Compara dos gobiernos presidenciales de Colombia cara a cara en 6 rondas con datos oficiales del DANE, Banco de la República y MinHacienda."
+	activeNav="duelo"
+>
+	<DuelArena />
+	<ShareVerdictPanel />
 </Layout>
+

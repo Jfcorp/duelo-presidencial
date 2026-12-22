@@ -21,6 +21,7 @@ const isBlue = side === "blue";
 		<img
 			src=""
 			alt=""
+			decoding="async"
 			data-fighter={side}
 			class="fighter relative z-10 h-full w-auto max-w-full select-none object-contain object-bottom"
 		/>
@@ -46,10 +47,10 @@ const isBlue = side === "blue";
 		<p
 			class:list={[
 				"poster-kicker px-1 py-0.5 text-[10px] text-white sm:text-xs",
-				isBlue ? "bg-[var(--blue)]" : "bg-[var(--red)]",
+				isBlue ? "pattern-blue" : "pattern-red",
 			]}
 		>
-			{isBlue ? "ESQUINA AZUL" : "ESQUINA ROJA"}
+			{isBlue ? "◆ ESQUINA AZUL" : "▲ ESQUINA ROJA"}
 		</p>
 		<p class="mt-1 truncate font-display text-sm leading-tight text-[var(--ink)] sm:text-xl" data-name={side}></p>
 		<p class="font-sans text-xs font-extrabold text-[var(--ink)] sm:text-sm" data-period={side}></p>

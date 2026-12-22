@@ -8,7 +8,7 @@
   --color-ink: #0a2a6b;
   --color-red: #e4262c;
   --color-blue: #1f4fd8;
-  --color-gr: #6b7a99;
+  --color-gr: #4b5875;
 }
 
 @layer base {
@@ -18,8 +18,16 @@
     --ink: #0a2a6b;
     --red: #e4262c;
     --blue: #1f4fd8;
-    --gr: #6b7a99;
+    --gr: #4b5875;
     --tilt: -2deg;
+  }
+
+  html,
+  body {
+    margin: 0;
+    width: 100%;
+    min-height: 100%;
+    overflow-x: clip;
   }
 
   body {
@@ -32,6 +40,8 @@
   :focus-visible {
     outline: 3px solid var(--red);
     outline-offset: 2px;
+    scroll-margin-top: 84px;
+    scroll-margin-bottom: 84px;
   }
 }
 
@@ -65,6 +75,51 @@
 
   .poster-corner {
     @apply border-[3px] border-[var(--ink)] shadow-[4px_4px_0_var(--ink)] rounded-none text-white;
+  }
+
+  /* Colorblind-safe dual-encoded textures (never rely on red/blue hue alone) */
+  .pattern-blue {
+    background-color: var(--blue);
+    background-image: repeating-linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.14) 0px,
+      rgba(255, 255, 255, 0.14) 4px,
+      transparent 4px,
+      transparent 10px
+    );
+  }
+
+  .pattern-red {
+    background-color: var(--red);
+    background-image: repeating-linear-gradient(
+      -45deg,
+      rgba(255, 255, 255, 0.18) 0px,
+      rgba(255, 255, 255, 0.18) 3px,
+      transparent 3px,
+      transparent 8px
+    );
+  }
+
+  .pattern-tie {
+    background-color: #364360;
+    background-image: repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.14) 0px,
+      rgba(255, 255, 255, 0.14) 4px,
+      transparent 4px,
+      transparent 10px
+    );
+  }
+
+  .pattern-unavailable {
+    background-color: var(--gr);
+    background-image: repeating-linear-gradient(
+      -45deg,
+      rgba(255, 255, 255, 0.18) 0px,
+      rgba(255, 255, 255, 0.18) 4px,
+      transparent 4px,
+      transparent 8px
+    );
   }
 
   .bar-loser {
@@ -103,7 +158,7 @@
   }
 
   .poster-badge {
-    @apply inline-block border border-[var(--ink)] px-1.5 py-0.5 font-sans text-[10px] font-extrabold leading-none tracking-wider uppercase rounded-none;
+    @apply inline-block border border-[var(--ink)] px-1.5 py-0.5 font-sans text-[11px] font-extrabold leading-none tracking-wider uppercase rounded-none;
   }
 
   .poster-btn {
@@ -119,7 +174,7 @@
   }
 
   .poster-btn-disabled {
-    @apply border-[#5E6B88] bg-[#8B97B2] text-white/85 shadow-[4px_4px_0_#5E6B88] pointer-events-none cursor-default;
+    @apply border-[#4b5875] bg-[#667391] text-white shadow-[4px_4px_0_#4b5875] pointer-events-none cursor-default;
   }
 
   .ticker-track {
@@ -148,17 +203,46 @@
     );
   }
 
+  .ring-sunburst-gold {
+    background: repeating-conic-gradient(
+      from -7.5deg,
+      #ffd23f 0deg 15deg,
+      #f4be17 15deg 30deg
+    );
+  }
+
   .vs-badge {
     transform: rotate(var(--tilt));
     text-shadow: 4px 4px 0 var(--ink);
     -webkit-text-stroke: 2px var(--ink);
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .ticker-track,
-    .btn-duel-pulse {
-      animation: none;
-    }
+  /* Accessible min-44px round pill (never digit-only) */
+  .round-chip {
+    @apply flex min-h-[44px] min-w-0 flex-col items-center justify-center border-[3px] border-[var(--ink)] bg-white px-2 py-1 text-center font-sans text-[var(--ink)] rounded-none transition-colors duration-300;
+  }
+
+  .round-chip-num {
+    @apply font-display text-xs leading-none tracking-wider uppercase;
+  }
+
+  .round-chip-label {
+    @apply mt-0.5 block max-w-full truncate font-sans text-[10px] leading-none font-extrabold tracking-wide uppercase;
+  }
+
+  /* Uniform championship sash & laurel stage for all 12 mandates */
+  .champion-sash {
+    background: linear-gradient(
+      90deg,
+      #ffd23f 0%,
+      #ffd23f 48%,
+      #1f4fd8 48%,
+      #1f4fd8 74%,
+      #e4262c 74%,
+      #e4262c 100%
+    );
+    border-top: 2px solid var(--ink);
+    border-bottom: 2px solid var(--ink);
   }
 }
 
@@ -271,7 +355,7 @@
   }
 
   .fighter-winner {
-    filter: drop-shadow(0 0 14px rgba(255, 210, 63, 0.95)) saturate(1.2);
+    filter: drop-shadow(0 0 14px rgba(255, 210, 63, 0.95)) saturate(1.15);
   }
 
   .fighter-loser {
@@ -342,7 +426,7 @@
     border-top: 4px solid var(--ink);
   }
 
-  /* Curtain split-screen transition (transparent backdrop so home stays visible!) */
+  /* Curtain split-screen transition */
   .curtain-root {
     position: fixed;
     inset: 0;
@@ -501,8 +585,10 @@
     animation: rays-spin 40s linear infinite;
   }
 
-  .round-chip {
-    @apply flex h-9 w-9 items-center justify-center border-[3px] border-[var(--ink)] bg-white font-display text-sm text-[var(--ink)] rounded-none transition-colors duration-300;
+  /* Native accessible SourceModal dialog */
+  dialog.source-dialog::backdrop {
+    background: rgba(10, 42, 107, 0.72);
+    backdrop-filter: blur(2px);
   }
 }
 
@@ -579,6 +665,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ticker-track,
+  .btn-duel-pulse,
   .arena-shake,
   .burst,
   .wins-stamp,
@@ -590,12 +678,15 @@
   .curtain-rays > div,
   .curtain-root.curtain-vs-on .curtain-vs-inner,
   .curtain-root.curtain-hit .curtain-crack path {
-    animation: none;
+    animation: none !important;
   }
   .curtain-panel,
   .curtain-avatar,
-  .curtain-plate {
-    transition: none;
+  .curtain-plate,
+  .fighter,
+  .round-chip,
+  .poster-btn {
+    transition: none !important;
   }
   .burst,
   .wins-stamp {
@@ -606,8 +697,5 @@
   }
   .wins-stamp {
     transform: translateX(-50%) rotate(var(--tilt));
-  }
-  .fighter {
-    transition: none;
   }
 }
