@@ -377,7 +377,7 @@ const classicDuelCards = CLASSIC_DUELS.map((duel) => {
     DEFAULT_INDICATOR_IDS,
     INDICATORS,
     type IndicatorId,
-  } from "../../data/duel";
+  } from "../../data/indicators";
   import type { MandateSlug } from "../../data/mandates";
 
   interface MandateData {
@@ -858,7 +858,7 @@ const classicDuelCards = CLASSIC_DUELS.map((duel) => {
       m.el.addEventListener("click", () => selectMandate(m.slug));
       m.el.addEventListener("keydown", (e) => {
         const cols =
-          window.innerWidth >= 1024 ? 6 : window.innerWidth >= 640 ? 3 : 2;
+          window.innerWidth >= 1024 ? 6 : window.innerWidth >= 640 ? 4 : 1;
         let next = -1;
         if (e.key === "ArrowRight") next = (m.index + 1) % mandates.length;
         else if (e.key === "ArrowLeft")

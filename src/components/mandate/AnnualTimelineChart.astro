@@ -69,8 +69,11 @@ function badgeClasses(status: DataStatus): string {
           return (
             <button
               type="button"
+              id={`series-tab-${indId}`}
               role="tab"
               aria-selected={active ? "true" : "false"}
+              aria-controls="annual-chart-panel"
+              tabindex={active ? 0 : -1}
               data-series-tab={indId}
               class:list={[
                 "poster-pill min-h-[44px] cursor-pointer justify-center px-2.5 py-2 text-center transition-colors",
@@ -142,7 +145,12 @@ function badgeClasses(status: DataStatus): string {
       </div>
     </div>
 
-    <div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+    <div
+      id="annual-chart-panel"
+      role="tabpanel"
+      aria-labelledby={`series-tab-${initialInd}`}
+      class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]"
+    >
       <div class="border-2 border-[var(--ink)] bg-white p-3 sm:p-4">
         <div class="-mx-3 -mt-3 mb-3 flex flex-wrap items-center justify-between gap-2 border-b-2 border-[var(--ink)] bg-[var(--cream)] px-3.5 py-2.5 sm:-mx-4 sm:-mt-4 sm:mb-3.5 sm:px-4">
           <span class="font-display text-base text-[var(--ink)] uppercase" data-chart-series-title>
@@ -306,6 +314,7 @@ function badgeClasses(status: DataStatus): string {
 		const activeSourceEl = root.querySelector<HTMLElement>("[data-active-year-source]")!;
 		const yearCardsGridEl = root.querySelector<HTMLElement>("[data-year-cards-grid]")!;
 		const shocksListEl = root.querySelector<HTMLElement>("[data-shocks-list]")!;
+		const chartPanelEl = root.querySelector<HTMLElement>("#annual-chart-panel");
 
 		function escapeHtml(text: string): string {
 			return text
@@ -495,11 +504,13 @@ function badgeClasses(status: DataStatus): string {
 			for (const tab of tabBtns) {
 				const active = tab.dataset.seriesTab === state.indicatorId;
 				tab.setAttribute("aria-selected", String(active));
+				tab.setAttribute("tabindex", active ? "0" : "-1");
 				tab.classList.toggle("!bg-[var(--ink)]", active);
 				tab.classList.toggle("!text-[var(--paper)]", active);
 				tab.classList.toggle("!bg-white", !active);
 				tab.classList.toggle("!text-[var(--ink)]", !active);
 			}
+			chartPanelEl?.setAttribute("aria-labelledby", `series-tab-${state.indicatorId}`);
 
 			sliderEl.value = String(state.selectedYear);
 			const idx = state.selectedYear - 1;
@@ -603,6 +614,25 @@ function badgeClasses(status: DataStatus): string {
 				if (validSeriesIds.has(id)) {
 					state.indicatorId = id;
 					render();
+				}
+			});
+			tab.addEventListener("keydown", (e) => {
+				const currentIdx = tabBtns.indexOf(tab);
+				if (currentIdx === -1) return;
+				let nextIdx = -1;
+				if (e.key === "ArrowRight") nextIdx = (currentIdx + 1) % tabBtns.length;
+				else if (e.key === "ArrowLeft") nextIdx = (currentIdx - 1 + tabBtns.length) % tabBtns.length;
+				else if (e.key === "Home") nextIdx = 0;
+				else if (e.key === "End") nextIdx = tabBtns.length - 1;
+				if (nextIdx !== -1) {
+					e.preventDefault();
+					const targetTab = tabBtns[nextIdx];
+					const id = targetTab.dataset.seriesTab as SeriesIndicatorId;
+					if (validSeriesIds.has(id)) {
+						state.indicatorId = id;
+						render();
+						targetTab.focus();
+					}
 				}
 			});
 		}
