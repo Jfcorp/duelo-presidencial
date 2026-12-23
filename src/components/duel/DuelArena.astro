@@ -14,206 +14,129 @@ const chips = Array.from({ length: 6 }, (_, i) => i);
 ---
 
 <section
-	class="mx-auto w-full max-w-[1100px] px-3 pt-4 pb-36 sm:px-6"
-	data-duel-root
-	data-initial-blue={initialBlue ?? ""}
-	data-initial-red={initialRed ?? ""}
-	aria-labelledby="duel-title"
+  class="mx-auto w-full max-w-[1100px] px-3 pt-2.5 pb-36 sm:px-6"
+  data-duel-root
+  data-initial-blue={initialBlue ?? ""}
+  data-initial-red={initialRed ?? ""}
+  aria-labelledby="duel-title"
 >
-	<h1 id="duel-title" class="sr-only">Duelo presidencial</h1>
+  <h1 id="duel-title" class="sr-only">Duelo presidencial</h1>
 
-	<!-- Top controls: back + provisional banner + equal-window toggle -->
-	<div class="mb-3 flex flex-wrap items-center justify-between gap-2.5">
-		<div class="flex flex-wrap items-center gap-2">
-			<PosterButton href="/" variant="secondary" size="sm" class="min-h-[44px]">
-				← VOLVER A ELEGIR
-			</PosterButton>
+    <div class="mb-2 flex items-center justify-between gap-2">
+      <div class="flex min-w-0 flex-wrap items-center gap-2">
+        <PosterButton href="/" variant="secondary" size="sm" class="min-h-[44px]">← VOLVER</PosterButton>
+        <span class="poster-badge hidden min-h-[34px] items-center gap-1 bg-[var(--paper)] px-2 py-1 text-[11px] font-extrabold text-[var(--ink)]" data-provisional-badge>
+          <span aria-hidden="true">⏳</span>Resultado provisional
+        </span>
+      </div>
+      <button type="button" data-skip-to-verdict class="poster-btn poster-btn-primary min-h-[44px] shrink-0 px-3 py-2 font-sans text-xs font-extrabold tracking-wider uppercase">
+        Saltar al veredicto →
+      </button>
+    </div>
 
-			<span
-				class="poster-badge hidden min-h-[36px] items-center gap-1.5 bg-[var(--paper)] px-2.5 py-1.5 text-xs font-extrabold text-[var(--ink)]"
-				data-provisional-badge
-			>
-				<span aria-hidden="true">⏳</span>
-				Resultado provisional: gobierno en curso
-			</span>
-		</div>
+    <ol class="mb-2.5 grid w-full grid-cols-6 overflow-hidden border-2 border-[var(--ink)] bg-[var(--cream)]" aria-label="Resultado de las seis rondas" data-chips-list>
+      {
+        chips.map((i) => (
+          <li
+            class="flex min-h-[34px] min-w-0 flex-col items-center justify-center border-r border-[var(--ink)]/25 px-1 py-1 text-center font-sans text-[var(--ink)] transition-colors duration-300 last:border-r-0 sm:min-h-[38px] sm:flex-row sm:gap-1.5 sm:px-2"
+            data-chip={i}
+            aria-label={`Ronda ${i + 1}: pendiente`}
+          >
+            <span class="round-chip-num shrink-0 opacity-75">R{i + 1}</span>
+            <span class="round-chip-label !mt-0 truncate text-[9px] leading-tight font-extrabold text-[var(--gr)] sm:text-[10px]">—</span>
+          </li>
+        ))
+      }
+    </ol>
 
-		<div class="flex flex-wrap items-center gap-2">
-			<button
-				type="button"
-				data-autofill-toggle
-				aria-pressed="false"
-				class="poster-btn poster-btn-secondary min-h-[44px] px-3 py-2 font-sans text-xs font-extrabold tracking-wider uppercase"
-			>
-				<span aria-hidden="true">⇄</span>
-				<span>Completar rondas</span>
-				<span class="poster-badge bg-[var(--cream)] px-1.5 py-0.5 text-[10px] text-[var(--ink)]" data-autofill-pill>
-					OFF
-				</span>
-			</button>
+    <p class="poster-pill mb-3 hidden" data-demo-note>DATOS DE DEMOSTRACIÓN · PENDIENTES DE FUENTES OFICIALES</p>
 
-			<button
-				type="button"
-				data-era-toggle
-				aria-pressed="false"
-				class="poster-btn poster-btn-secondary min-h-[44px] px-3 py-2 font-sans text-xs font-extrabold tracking-wider uppercase"
-			>
-				<span aria-hidden="true">⚖</span>
-				<span>Ajustado a su época</span>
-				<span class="poster-badge bg-[var(--cream)] px-1.5 py-0.5 text-[10px] text-[var(--ink)]" data-era-pill>
-					OFF
-				</span>
-			</button>
+    <div class="poster-box ring-stage relative" data-arena>
+      <div class="relative z-20 flex flex-col gap-0.5 border-b-[3px] border-[var(--ink)] bg-[var(--ink)] px-3 py-2 text-[var(--paper)] sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-5">
+        <p class="font-display text-sm tracking-wide uppercase sm:text-lg" data-round-banner>ROUND 1 — PREPARADOS</p>
+        <p class="font-sans text-xs font-bold tracking-wide text-[var(--cream)] sm:font-extrabold sm:tracking-wider sm:text-sm sm:uppercase" data-round-question>El combate está por comenzar</p>
+      </div>
 
-			<button
-				type="button"
-				data-window-toggle
-				aria-pressed="false"
-				class="poster-btn poster-btn-secondary min-h-[44px] px-3 py-2 font-sans text-xs font-extrabold tracking-wider uppercase"
-			>
-				<span data-window-icon aria-hidden="true">◷</span>
-				<span>Mismo tiempo de gobierno</span>
-				<span class="poster-badge bg-[var(--cream)] px-1.5 py-0.5 text-[10px] text-[var(--ink)]" data-window-pill>
-					OFF
-				</span>
-			</button>
-		</div>
-	</div>
+      <div class="relative px-2.5 pt-3 pb-3 sm:px-8 sm:pt-5 sm:pb-4">
+        <div aria-hidden="true" class="pointer-events-none absolute top-0 bottom-0 left-0 z-0 w-2 border-r-[3px] border-[var(--ink)] pattern-blue sm:w-4"></div>
+        <div aria-hidden="true" class="pointer-events-none absolute top-0 right-0 bottom-0 z-0 w-2 border-l-[3px] border-[var(--ink)] pattern-red sm:w-4"></div>
+        <div aria-hidden="true" class="pointer-events-none absolute inset-x-2 top-11 z-0 flex flex-col gap-6 sm:inset-x-4 sm:top-20 sm:gap-14">
+          <div class="ring-rope w-full bg-[var(--red)]"></div>
+          <div class="ring-rope w-full bg-[var(--cream)]"></div>
+          <div class="ring-rope w-full bg-[var(--blue)]"></div>
+        </div>
+        <div aria-hidden="true" class="ring-canvas pointer-events-none absolute inset-x-0 bottom-0 z-0 h-20 sm:h-28"></div>
 
-	<!-- Six round status chips (colorblind-safe: shape + explicit label, min 44px height) -->
-	<ol
-		class="mb-4 grid w-full grid-cols-3 gap-1.5 sm:grid-cols-6"
-		aria-label="Resultado de las seis rondas"
-		data-chips-list
-	>
-		{
-			chips.map((i) => (
-				<li class="round-chip" data-chip={i} aria-label={`Ronda ${i + 1}: pendiente`}>
-					<span class="round-chip-num">R{i + 1}</span>
-					<span class="round-chip-label text-[10px] leading-tight font-extrabold whitespace-normal text-[var(--gr)]">
-						PENDIENTE
-					</span>
-				</li>
-			))
-		}
-	</ol>
+        <div class="relative z-10 grid grid-cols-2 items-end gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(220px,1.55fr)_minmax(0,1fr)] sm:gap-5">
+          <FighterColumn side="blue" />
+          <div class="col-span-2 order-3 flex min-w-0 flex-col items-center justify-end pt-1 text-center sm:col-span-1 sm:order-none sm:pt-0 sm:pb-1">
+            <div class="vs-badge mb-2 hidden font-display text-[clamp(40px,6.5vw,68px)] leading-none text-[var(--red)] select-none sm:block">VS</div>
+            <div class="poster-box-sm w-full !bg-white p-2.5 sm:p-3.5" data-round-card>
+              <p class="poster-kicker text-[var(--gr)]" data-round-count>ROUND 0 / 6</p>
+              <h2 class="font-display text-lg leading-tight text-[var(--ink)] sm:text-2xl" data-round-title>Preparados</h2>
+              <p class="mt-0.5 font-sans text-xs font-bold text-[var(--gr)] sm:text-sm" data-round-hint>Gana el mejor balance del periodo</p>
+              <div class="mt-2.5 grid grid-cols-2 gap-1.5" aria-hidden="true">
+                <div class="flex justify-end">
+                  <div class="pattern-blue flex h-9 min-w-0 items-center justify-end overflow-hidden border-[3px] border-[var(--ink)] px-2 font-sans text-xs font-extrabold whitespace-nowrap text-white sm:h-10 sm:text-sm" style="width: 0%" data-bar="blue"></div>
+                </div>
+                <div class="flex justify-start">
+                  <div class="pattern-red flex h-9 min-w-0 items-center justify-start overflow-hidden border-[3px] border-[var(--ink)] px-2 font-sans text-xs font-extrabold whitespace-nowrap text-white sm:h-10 sm:text-sm" style="width: 0%" data-bar="red"></div>
+                </div>
+              </div>
+              <p class="mt-2 min-h-[1.5rem] font-display text-sm text-[var(--ink)] sm:text-lg" data-round-result aria-live="polite"></p>
+            </div>
+          </div>
+          <FighterColumn side="red" />
+        </div>
 
-	<p class="poster-pill mb-3 hidden" data-demo-note>
-		DATOS DE DEMOSTRACIÓN · PENDIENTES DE FUENTES OFICIALES
-	</p>
+        <div class="burst hidden px-8 py-8 font-display text-2xl whitespace-nowrap text-[var(--red)] sm:text-5xl" data-burst>
+          <span class="block px-3 text-center leading-none [text-shadow:3px_3px_0_var(--ink)]">¡CHOQUE!</span>
+        </div>
+      </div>
 
-	<!-- Boxing Ring Arena -->
-	<div class="poster-box ring-stage relative" data-arena>
-		<!-- Overhead Ring Bell / Round Header -->
-		<div class="relative z-20 flex flex-wrap items-center justify-between gap-2 border-b-[3px] border-[var(--ink)] bg-[var(--ink)] px-3 py-2 text-[var(--paper)] sm:px-5">
-			<p class="font-display text-sm tracking-wide uppercase sm:text-lg" data-round-banner>
-				ROUND 1 — PREPARADOS
-			</p>
-			<p class="font-sans text-xs font-extrabold tracking-wider text-[var(--cream)] uppercase sm:text-sm" data-round-question>
-				El combate está por comenzar
-			</p>
-		</div>
+      <div class="relative z-20 border-t-2 border-dashed border-[var(--ink)] bg-[var(--cream)] px-2.5 py-2.5 sm:px-3">
+        <div class="grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap sm:items-center sm:justify-center sm:gap-2">
+          <span class="hidden font-sans text-xs font-extrabold tracking-wider text-[var(--gr)] uppercase sm:inline">Reglas del combate:</span>
+          <button type="button" data-autofill-toggle aria-pressed="false" class="poster-btn poster-btn-secondary min-h-[44px] flex-col gap-0.5 px-1.5 py-1.5 font-sans text-[11px] leading-tight font-extrabold uppercase sm:flex-row sm:gap-1.5 sm:px-2.5 sm:text-xs">
+            <span aria-hidden="true">⇄</span><span>Completar</span>
+            <span class="poster-badge bg-[var(--cream)] px-1 py-0.5 text-[9px] text-[var(--ink)] sm:px-1.5 sm:text-[10px]" data-autofill-pill>OFF</span>
+          </button>
+          <button type="button" data-era-toggle aria-pressed="false" class="poster-btn poster-btn-secondary min-h-[44px] flex-col gap-0.5 px-1.5 py-1.5 font-sans text-[11px] leading-tight font-extrabold uppercase sm:flex-row sm:gap-1.5 sm:px-2.5 sm:text-xs">
+            <span aria-hidden="true">⚖</span><span>Su época</span>
+            <span class="poster-badge bg-[var(--cream)] px-1 py-0.5 text-[9px] text-[var(--ink)] sm:px-1.5 sm:text-[10px]" data-era-pill>OFF</span>
+          </button>
+          <button type="button" data-window-toggle aria-pressed="false" class="poster-btn poster-btn-secondary min-h-[44px] flex-col gap-0.5 px-1.5 py-1.5 font-sans text-[11px] leading-tight font-extrabold uppercase sm:flex-row sm:gap-1.5 sm:px-2.5 sm:text-xs">
+            <span data-window-icon aria-hidden="true">◷</span><span>Mismo tiempo</span>
+            <span class="poster-badge bg-[var(--cream)] px-1 py-0.5 text-[9px] text-[var(--ink)] sm:px-1.5 sm:text-[10px]" data-window-pill>OFF</span>
+          </button>
+        </div>
+      </div>
+    </div>
 
-		<!-- Ring Interior (Posts, Ropes, Canvas) -->
-		<div class="relative px-3 pt-5 pb-4 sm:px-8 sm:pt-6">
-			<!-- Left & Right Corner Ring Posts -->
-			<div
-				aria-hidden="true"
-				class="pointer-events-none absolute top-0 bottom-0 left-0 z-0 w-3 border-r-[3px] border-[var(--ink)] pattern-blue sm:w-4"
-			></div>
-			<div
-				aria-hidden="true"
-				class="pointer-events-none absolute top-0 right-0 bottom-0 z-0 w-3 border-l-[3px] border-[var(--ink)] pattern-red sm:w-4"
-			></div>
-
-			<!-- Horizontal Boxing Ring Ropes -->
-			<div aria-hidden="true" class="pointer-events-none absolute inset-x-3 top-14 z-0 flex flex-col gap-9 sm:inset-x-4 sm:top-20 sm:gap-14">
-				<div class="ring-rope w-full bg-[var(--red)]"></div>
-				<div class="ring-rope w-full bg-[var(--cream)]"></div>
-				<div class="ring-rope w-full bg-[var(--blue)]"></div>
-			</div>
-
-			<!-- Ring Canvas Mat along bottom -->
-			<div
-				aria-hidden="true"
-				class="ring-canvas pointer-events-none absolute inset-x-0 bottom-0 z-0 h-24 sm:h-28"
-			></div>
-
-			<!-- Fighters + Center Scoreboard -->
-			<div class="relative z-10 grid grid-cols-[minmax(0,1fr)_minmax(142px,1.55fr)_minmax(0,1fr)] items-end gap-1.5 sm:gap-5">
-				<FighterColumn side="blue" />
-
-				<!-- Center: VS & Round Comparison Card -->
-				<div class="flex min-w-0 flex-col items-center justify-end pb-1 text-center">
-					<div class="vs-badge mb-2 font-display text-[clamp(40px,6.5vw,68px)] leading-none text-[var(--red)] select-none">
-						VS
-					</div>
-
-					<div class="poster-box-sm w-full p-2 sm:p-3.5" data-round-card>
-						<p class="poster-kicker text-[var(--gr)]" data-round-count>ROUND 0 / 6</p>
-						<h2 class="font-display text-base leading-tight text-[var(--ink)] sm:text-2xl" data-round-title>
-							Preparados
-						</h2>
-						<p class="mt-0.5 font-sans text-xs font-bold text-[var(--gr)] sm:text-sm" data-round-hint>
-							Gana el mejor balance del periodo
-						</p>
-
-						<!-- Facing Bars (dual-encoded with stripes + labels) -->
-						<div class="mt-2.5 grid grid-cols-2 gap-1.5" aria-hidden="true">
-							<div class="flex justify-end">
-								<div
-									class="pattern-blue flex h-9 min-w-0 items-center justify-end overflow-hidden border-[3px] border-[var(--ink)] px-1.5 font-sans text-xs font-extrabold whitespace-nowrap text-white sm:h-10 sm:text-sm"
-									style="width: 0%"
-									data-bar="blue"
-								></div>
-							</div>
-							<div class="flex justify-start">
-								<div
-									class="pattern-red flex h-9 min-w-0 items-center justify-start overflow-hidden border-[3px] border-[var(--ink)] px-1.5 font-sans text-xs font-extrabold whitespace-nowrap text-white sm:h-10 sm:text-sm"
-									style="width: 0%"
-									data-bar="red"
-								></div>
-							</div>
-						</div>
-
-						<p class="mt-2 min-h-[1.5rem] font-display text-sm text-[var(--ink)] sm:text-lg" data-round-result aria-live="polite"></p>
-					</div>
-				</div>
-
-				<FighterColumn side="red" />
-			</div>
-
-			<!-- Clash burst -->
-			<div class="burst hidden px-8 py-8 font-display text-2xl whitespace-nowrap text-[var(--red)] sm:text-5xl" data-burst>
-				<span class="block px-3 text-center leading-none [text-shadow:3px_3px_0_var(--ink)]">¡CHOQUE!</span>
-			</div>
-		</div>
-	</div>
-
-	<!-- Verdict (Championship Poster — replaces the ring at the top when the duel finishes) -->
-	<div class="poster-box hidden overflow-hidden !p-0" data-verdict tabindex="-1" aria-live="polite">
-		<div data-verdict-content></div>
-		<div class="border-t-2 border-dashed border-[var(--ink)] bg-[var(--cream)] px-4 pb-6 pt-4 sm:px-6" data-share-verdict-slot></div>
-	</div>
-</section>
+    <div class="poster-box hidden overflow-hidden !p-0" data-verdict tabindex="-1" aria-live="polite">
+      <div data-verdict-hero-slot></div>
+      <div class="border-b-2 border-dashed border-[var(--ink)] bg-[var(--cream)] px-4 py-4 sm:px-6 sm:py-5" data-share-verdict-slot></div>
+      <div data-verdict-breakdown-slot></div>
+    </div>
+  </section>
 
 <!-- Fixed scoreboard -->
 <div class="fixed right-0 bottom-0 left-0 z-50 border-t-[3px] border-[var(--paper)] bg-[var(--ink)] px-3 pt-2 pb-[max(8px,env(safe-area-inset-bottom))] text-white" data-scoreboard>
 	<div class="mx-auto max-w-[1100px]">
 		<div class="flex items-center justify-between gap-2 font-display">
-			<div class="flex min-w-0 items-baseline gap-2">
-				<span class="text-xl leading-none text-[#8eb0ff] sm:text-3xl" data-score="blue">0 PTS</span>
+			<div class="flex min-w-0 items-baseline gap-1.5 sm:gap-2">
+				<span class="shrink-0 text-lg leading-none tabular-nums text-[#8eb0ff] sm:text-3xl" data-score="blue">0 PTS</span>
 				<span class="poster-kicker truncate text-[var(--paper)]" data-score-name="blue"></span>
 			</div>
-			<p class="poster-kicker shrink-0 text-center text-[var(--paper)]" data-score-status aria-live="polite">
+			<p class="poster-kicker hidden shrink-0 text-center text-[var(--paper)] sm:block" data-score-status aria-live="polite">
 				RONDAS GANADAS
 			</p>
-			<div class="flex min-w-0 items-baseline justify-end gap-2">
+			<div class="flex min-w-0 items-baseline justify-end gap-1.5 sm:gap-2">
 				<span class="poster-kicker truncate text-right text-[var(--paper)]" data-score-name="red"></span>
-				<span class="text-xl leading-none text-[#ff9396] sm:text-3xl" data-score="red">0 PTS</span>
+				<span class="shrink-0 text-lg leading-none tabular-nums text-[#ff9396] sm:text-3xl" data-score="red">0 PTS</span>
 			</div>
 		</div>
-		<div class="mt-1.5 flex h-4 overflow-hidden border-2 border-[var(--paper)] bg-[#3b4f86]" aria-hidden="true">
+		<div class="mt-1.5 flex h-3.5 overflow-hidden border-2 border-[var(--paper)] bg-[#3b4f86] sm:h-4" aria-hidden="true">
 			<div class="pattern-blue h-full transition-[width] duration-500" style="width: 0%" data-split="blue"></div>
 			<div class="h-full flex-1 bg-transparent"></div>
 			<div class="pattern-red h-full transition-[width] duration-500" style="width: 0%" data-split="red"></div>
@@ -283,7 +206,8 @@ const chips = Array.from({ length: 6 }, (_, i) => i);
 		const arena = q("[data-arena]");
 		const burst = q("[data-burst]");
 		const verdictEl = q("[data-verdict]");
-		const verdictContentEl = q("[data-verdict-content]");
+		const verdictHeroEl = q("[data-verdict-hero-slot]");
+		const verdictBreakdownEl = q("[data-verdict-breakdown-slot]");
 		const provisionalBadge = q("[data-provisional-badge]");
 		const windowToggleBtn = q<HTMLButtonElement>("[data-window-toggle]");
 		const windowPill = q("[data-window-pill]");
@@ -338,7 +262,10 @@ const chips = Array.from({ length: 6 }, (_, i) => i);
 		});
 		let verdictRendered = false;
 		let playedCount = 0;
+		let skipRequested = false;
+		let fightRunId = 0;
 
+		const skipBtn = q<HTMLButtonElement>("[data-skip-to-verdict]");
 		const autoFillToggleBtn = q<HTMLButtonElement>("[data-autofill-toggle]");
 		const autoFillPill = q<HTMLElement>("[data-autofill-pill]");
 		const eraToggleBtn = q<HTMLButtonElement>("[data-era-toggle]");
@@ -397,7 +324,7 @@ const chips = Array.from({ length: 6 }, (_, i) => i);
 				case "provisional":
 					return "bg-[var(--paper)] text-[var(--ink)]";
 				case "methodology-break":
-					return "bg-[#ffe1b5] text-[var(--ink)]";
+					return "bg-[var(--warn-bg)] text-[var(--ink)]";
 				case "unavailable":
 					return "bg-[var(--gr)] text-white";
 			}
@@ -478,7 +405,8 @@ const chips = Array.from({ length: 6 }, (_, i) => i);
 			return Math.min(Math.round(cardW * 0.34), 105);
 		}
 
-		async function playRound(i: number) {
+		async function playRound(i: number, runId: number) {
+			if (skipRequested || runId !== fightRunId) return;
 			// Always read the current round definition in case the user toggled windowMode mid-fight
 			const round = duelResult.rounds[i];
 			const total = duelResult.rounds.length;
@@ -495,6 +423,7 @@ const chips = Array.from({ length: 6 }, (_, i) => i);
 			setBarMeta("blue", "");
 			setBarMeta("red", "");
 			await sleep(320);
+			if (skipRequested || runId !== fightRunId) return;
 
 			// Re-read in case windowMode changed during the short sleep
 			const liveRound = duelResult.rounds[i];
@@ -513,6 +442,7 @@ const chips = Array.from({ length: 6 }, (_, i) => i);
 				!liveRound.comparable || liveRound.winner === "blue",
 			);
 			await animateBars(blueBar, redBar, pct(liveRound.blueValue), pct(liveRound.redValue));
+			if (skipRequested || runId !== fightRunId) return;
 
 			roundResult.textContent = !liveRound.comparable
 				? "Sin dato comparable"
@@ -520,6 +450,7 @@ const chips = Array.from({ length: 6 }, (_, i) => i);
 					? "Empate en este round"
 					: `Gana ${sides[liveRound.winner].shortName} este round`;
 			await sleep(620);
+			if (skipRequested || runId !== fightRunId) return;
 
 			await animateRoundClash({
 				arena,
@@ -534,6 +465,7 @@ const chips = Array.from({ length: 6 }, (_, i) => i);
 						: q(`[data-stars="${liveRound.winner === "blue" ? "red" : "blue"}"]`),
 				lungeDist: lungeDistance(),
 			});
+			if (skipRequested || runId !== fightRunId) return;
 
 			playedCount = i + 1;
 			const partialTally = tallyDuel(duelResult.rounds.slice(0, playedCount));
@@ -581,49 +513,46 @@ const chips = Array.from({ length: 6 }, (_, i) => i);
 							: "— Sin dato comparable";
 
 			return `
-				<article data-verdict-card class="poster-box-sm flex flex-col justify-between !bg-white p-3.5 text-left sm:p-4">
+				<article data-verdict-card class="poster-box-sm flex flex-col justify-between !bg-white p-4 text-left">
 					<div>
-						<div class="flex items-start justify-between gap-2 border-b-2 border-dashed border-[var(--ink)] pb-2">
+						<div class="flex items-start justify-between gap-2 border-b border-[var(--ink)]/15 pb-2.5">
 							<div class="min-w-0">
 								<h4 class="font-display text-lg leading-tight text-[var(--ink)] uppercase">${escapeHtml(r.indicator.title)}</h4>
-								<p class="font-sans text-xs font-bold text-[var(--gr)]">${escapeHtml(r.indicator.question)}</p>
+								<p class="mt-0.5 font-sans text-xs font-semibold text-[var(--gr)]">${escapeHtml(r.indicator.question)}</p>
 							</div>
-							<span class="poster-badge shrink-0 px-2 py-1 text-[11px] ${badgeClass}">${escapeHtml(badgeLabel)}</span>
+							<span class="poster-badge shrink-0 px-2 py-0.5 text-[11px] ${badgeClass}">${escapeHtml(badgeLabel)}</span>
 						</div>
 
-						<!-- Both contenders: large primary delta numbers + status badges -->
-						<div class="mt-3 grid grid-cols-2 gap-2">
-							<div class="border-2 border-[var(--ink)] bg-[var(--cream)] p-2">
-								<div class="flex flex-wrap items-center justify-between gap-1">
-									<span class="poster-badge pattern-blue text-[10px] text-white">◆ ${escapeHtml(blue!.shortName)}</span>
-									<span class="poster-badge text-[10px] ${statusBadgeClass(r.blueRecord.status)}">${escapeHtml(bStatus.shortLabel)}</span>
-								</div>
-								<p class="mt-1.5 font-display text-lg leading-none text-[var(--ink)] sm:text-xl">${escapeHtml(bText)}</p>
+						<!-- Both contenders: clean side-by-side ledger without nested heavy boxes -->
+						<div class="mt-3 grid grid-cols-2 divide-x divide-[var(--ink)]/15">
+							<div class="pr-2.5">
+								<p class="font-sans text-[11px] font-extrabold tracking-wide text-[var(--blue)] uppercase">◆ ${escapeHtml(blue!.shortName)}</p>
+								<p class="mt-1 font-display text-xl leading-none tabular-nums text-[var(--ink)]">${escapeHtml(bText)}</p>
+								<p class="mt-1 font-sans text-[11px] font-semibold text-[var(--gr)]">${escapeHtml(bStatus.shortLabel)}</p>
 							</div>
 
-							<div class="border-2 border-[var(--ink)] bg-[var(--cream)] p-2">
-								<div class="flex flex-wrap items-center justify-between gap-1">
-									<span class="poster-badge pattern-red text-[10px] text-white">▲ ${escapeHtml(red!.shortName)}</span>
-									<span class="poster-badge text-[10px] ${statusBadgeClass(r.redRecord.status)}">${escapeHtml(rStatus.shortLabel)}</span>
-								</div>
-								<p class="mt-1.5 font-display text-lg leading-none text-[var(--ink)] sm:text-xl">${escapeHtml(rText)}</p>
+							<div class="pl-2.5">
+								<p class="font-sans text-[11px] font-extrabold tracking-wide text-[var(--red-ink)] uppercase">▲ ${escapeHtml(red!.shortName)}</p>
+								<p class="mt-1 font-display text-xl leading-none tabular-nums text-[var(--ink)]">${escapeHtml(rText)}</p>
+								<p class="mt-1 font-sans text-[11px] font-semibold text-[var(--gr)]">${escapeHtml(rStatus.shortLabel)}</p>
 							</div>
 						</div>
 
 						<!-- Single concise comparison line (<= 12 words, explains both contenders) -->
-						<p class="mt-2.5 font-sans text-sm leading-snug font-extrabold text-[var(--ink)]">
+						<p class="mt-3 font-sans text-[13px] leading-snug font-semibold text-[var(--ink)]/90">
 							${escapeHtml(comparisonLine)}
 						</p>
 					</div>
 
-					<div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--ink)]/20 pt-2.5">
-						<span class="font-sans text-xs font-bold text-[var(--gr)]">
+					<div class="mt-3 flex items-center justify-between gap-2 border-t border-[var(--ink)]/15 pt-2">
+						<span class="font-sans text-xs font-semibold text-[var(--gr)]">
 							Corte: ${escapeHtml(cutoffLabel)}
 						</span>
 						<button
 							type="button"
 							data-open-source="${escapeHtml(r.indicator.id)}"
-							class="poster-btn poster-btn-secondary min-h-[44px] min-w-[44px] px-3 py-1.5 font-sans text-xs font-extrabold tracking-wider"
+							aria-label="Fuente de ${escapeHtml(r.indicator.title)}"
+							class="inline-flex min-h-[44px] items-center px-2 font-sans text-xs font-extrabold tracking-wider text-[var(--ink)] uppercase underline decoration-2 underline-offset-4 hover:text-[var(--blue)]"
 						>
 							Fuente
 						</button>
@@ -637,6 +566,8 @@ const chips = Array.from({ length: 6 }, (_, i) => i);
 				red: red!.slug,
 				rounds: selectedIds,
 				windowMode,
+				comparisonMode,
+				autoFillComparable,
 			});
 			const shareUrl = new URL(sharePath, location.origin).toString();
 			const detail: VerdictReadyDetail = {
@@ -653,6 +584,11 @@ const chips = Array.from({ length: 6 }, (_, i) => i);
 
 		function showVerdict(animate = true) {
 			verdictRendered = true;
+			skipBtn.classList.add("hidden");
+			scoreboard.classList.add("hidden");
+			root!.classList.remove("pb-36");
+			root!.classList.add("pb-12");
+
 			const { rounds, tally, isProvisional } = duelResult;
 			const { winner, comparableRounds } = tally;
 			const finalScore = { blue: tally.blue, red: tally.red };
@@ -686,7 +622,7 @@ const chips = Array.from({ length: 6 }, (_, i) => i);
 						? `${blue!.name} y ${red!.name} empataron a ${formatPointsLabel(finalScore.blue)} (${comparableRounds} de ${rounds.length} rondas con corte oficial comparable).`
 						: `${blue!.name} y ${red!.name} empataron a ${formatPointsLabel(finalScore.blue)} en las ${rounds.length} rondas evaluadas.`;
 
-				verdictContentEl.innerHTML = `
+				verdictHeroEl.innerHTML = `
 					<!-- Top Tie Banner -->
 					<div class="flex flex-wrap items-center justify-between gap-2 border-b-[3px] border-[var(--ink)] bg-[var(--ink)] px-4 py-2 text-[var(--paper)] sm:px-6">
 						<p class="poster-kicker">★ VEREDICTO FINAL · EMPATE TÉCNICO ★</p>
@@ -721,22 +657,27 @@ const chips = Array.from({ length: 6 }, (_, i) => i);
 							</div>
 
 							<!-- Overlapping Tie Nameplate -->
-							<div data-verdict-plate class="poster-box relative z-20 mx-auto -mt-4 mb-5 max-w-2xl px-4 py-3 sm:px-6">
-								<h2 class="poster-title poster-title-shadow inline-block text-3xl sm:text-5xl">
+							<div data-verdict-plate class="poster-box relative z-20 mx-auto -mt-5 mb-6 max-w-2xl overflow-hidden px-5 py-4 sm:px-7 sm:py-5">
+								<div class="-mx-5 -mt-4 mb-3 grid h-2 grid-cols-2 border-b-2 border-[var(--ink)] sm:-mx-7 sm:-mt-5" aria-hidden="true">
+									<span class="bg-[var(--blue)]"></span>
+									<span class="bg-[var(--red)]"></span>
+								</div>
+								<h2 class="poster-title poster-title-shadow inline-block text-3xl tabular-nums sm:text-5xl">
 									Empate ${finalScore.blue} a ${finalScore.red}
 								</h2>
-								<p class="mt-2 font-sans text-sm font-bold text-[var(--ink)] sm:text-base">
+								<p class="mx-auto mt-2.5 max-w-lg text-balance font-sans text-sm leading-snug font-bold text-[var(--ink)]/90 sm:text-base">
 									${escapeHtml(tieSubtitle)}
 								</p>
-								<div class="mt-2 flex flex-wrap items-center justify-center gap-2">
+								<div class="mt-3.5 flex flex-wrap items-center justify-center gap-2 border-t border-[var(--ink)]/15 pt-3">
 									<span class="poster-badge pattern-blue px-2.5 py-1 text-xs text-white">◆ ${escapeHtml(blue!.shortName)} (${escapeHtml(blue!.period)})</span>
 									<span class="poster-badge pattern-red px-2.5 py-1 text-xs text-white">▲ ${escapeHtml(red!.shortName)} (${escapeHtml(red!.period)})</span>
 									${provisionalBanner}
 								</div>
 							</div>
 						</div>
-					</div>
+					</div>`;
 
+				verdictBreakdownEl.innerHTML = `
 					<!-- Round-by-Round Breakdown (ALL 6 rounds) -->
 					<div class="bg-[var(--cream)] p-4 sm:p-6">
 						<div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
@@ -754,10 +695,17 @@ const chips = Array.from({ length: 6 }, (_, i) => i);
 							${allRoundCards}
 						</div>
 
-						<div class="mt-5 flex flex-wrap items-center gap-3">
-							<a href="/" class="poster-btn poster-btn-primary min-h-[44px] px-6 py-3 text-base sm:text-lg">
+						<div class="mt-5 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+							<a href="/" class="poster-btn poster-btn-primary min-h-[44px] w-full px-6 py-3 text-base sm:w-auto sm:text-lg">
 								← ELEGIR OTROS PRESIDENTES
 							</a>
+							<button
+								type="button"
+								data-replay-duel
+								class="poster-btn poster-btn-secondary min-h-[44px] w-full px-5 py-3 text-base sm:w-auto sm:text-lg"
+							>
+								↻ VER PELEA DE NUEVO
+							</button>
 						</div>
 					</div>`;
 			} else {
@@ -769,7 +717,7 @@ const chips = Array.from({ length: 6 }, (_, i) => i);
 				const cornerIcon = winner === "blue" ? "◆" : "▲";
 				const championImg = getChampionAvatarSrc(w);
 
-				verdictContentEl.innerHTML = `
+				verdictHeroEl.innerHTML = `
 					<!-- Top Championship Banner -->
 					<div class="flex flex-wrap items-center justify-between gap-2 border-b-[3px] border-[var(--ink)] bg-[var(--ink)] px-4 py-2 text-[var(--paper)] sm:px-6">
 						<p class="poster-kicker">★ GANADOR DEL DUELO · VEREDICTO FINAL ★</p>
@@ -798,20 +746,21 @@ const chips = Array.from({ length: 6 }, (_, i) => i);
 							</div>
 
 							<!-- Overlapping Championship Nameplate + Uniform Presidential Sash -->
-							<div data-verdict-plate class="poster-box relative z-20 -mt-5 mb-5 w-full max-w-xl overflow-hidden px-4 py-3 sm:px-6">
-								<div class="champion-sash -mx-4 -mt-3 mb-2.5 h-2.5 sm:-mx-6" aria-hidden="true"></div>
+							<div data-verdict-plate class="poster-box relative z-20 -mt-5 mb-6 w-full max-w-xl overflow-hidden px-5 py-4 sm:px-7 sm:py-5">
+								<div class="champion-sash -mx-5 -mt-4 mb-3 h-2.5 sm:-mx-7 sm:-mt-5" aria-hidden="true"></div>
 								<h2 class="poster-title poster-title-shadow inline-block text-3xl sm:text-5xl">
 									¡Gana ${escapeHtml(w.name)}!
 								</h2>
-								<div class="mt-2.5 flex flex-wrap items-center justify-center gap-2">
+								<div class="mt-3 flex flex-wrap items-center justify-center gap-2 border-t border-[var(--ink)]/15 pt-3">
 									<span class="poster-badge ${cornerPattern} px-2.5 py-1 text-xs text-white">${cornerIcon} ${escapeHtml(w.period)}</span>
 									<span class="poster-pill">Llegó al poder con: ${escapeHtml(w.party)}</span>
 									${provisionalBanner}
 								</div>
 							</div>
 						</div>
-					</div>
+					</div>`;
 
+				verdictBreakdownEl.innerHTML = `
 					<!-- Plain-Language Breakdown: ALL 6 evaluated rounds (both contenders) -->
 					<div class="bg-[var(--cream)] p-4 sm:p-6">
 						<div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
@@ -832,10 +781,17 @@ const chips = Array.from({ length: 6 }, (_, i) => i);
 							${allRoundCards}
 						</div>
 
-						<div class="mt-5 flex flex-wrap items-center gap-3">
-							<a href="/" class="poster-btn poster-btn-primary min-h-[44px] px-6 py-3 text-base sm:text-lg">
+						<div class="mt-5 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+							<a href="/" class="poster-btn poster-btn-primary min-h-[44px] w-full px-6 py-3 text-base sm:w-auto sm:text-lg">
 								← ELEGIR OTROS PRESIDENTES
 							</a>
+							<button
+								type="button"
+								data-replay-duel
+								class="poster-btn poster-btn-secondary min-h-[44px] w-full px-5 py-3 text-base sm:w-auto sm:text-lg"
+							>
+								↻ VER PELEA DE NUEVO
+							</button>
 						</div>
 					</div>`;
 			}
@@ -848,8 +804,16 @@ const chips = Array.from({ length: 6 }, (_, i) => i);
 			dispatchVerdictReady();
 		}
 
-		// Delegate "Fuente" button clicks inside the verdict to SourceModal
-		verdictContentEl.addEventListener("click", (event) => {
+		// Delegate "Fuente" and "Ver pelea de nuevo" button clicks inside the verdict breakdown
+		verdictBreakdownEl.addEventListener("click", (event) => {
+			const replayBtn = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>(
+				"[data-replay-duel]",
+			);
+			if (replayBtn) {
+				void runFightSequence();
+				return;
+			}
+
 			const target = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>("[data-open-source]");
 			if (!target) return;
 			const indId = target.dataset.openSource as IndicatorId | undefined;
@@ -947,6 +911,55 @@ const chips = Array.from({ length: 6 }, (_, i) => i);
 			refreshDuelEvaluation();
 		});
 
+		skipBtn.addEventListener("click", () => {
+			if (verdictRendered) return;
+			skipRequested = true;
+			fightRunId += 1;
+			resetFighters();
+			showVerdict(true);
+		});
+
+		async function runFightSequence() {
+			const runId = ++fightRunId;
+			skipRequested = false;
+			verdictRendered = false;
+			playedCount = 0;
+
+			verdictEl.classList.add("hidden");
+			arena.classList.remove("hidden");
+			skipBtn.classList.remove("hidden");
+			scoreboard.classList.remove("hidden");
+			root!.classList.add("pb-36");
+			root!.classList.remove("pb-12");
+
+			resetFighters();
+			for (let idx = 0; idx < duelResult.rounds.length; idx++) {
+				const chip = q(`[data-chip="${idx}"]`);
+				const labelEl = chip.querySelector<HTMLElement>(".round-chip-label")!;
+				chip.classList.remove(
+					"bg-white",
+					"pattern-blue",
+					"pattern-red",
+					"pattern-tie",
+					"pattern-unavailable",
+					"text-white",
+				);
+				labelEl.classList.remove("text-white");
+				labelEl.classList.add("text-[var(--gr)]");
+				labelEl.textContent = "—";
+				chip.setAttribute("aria-label", `Ronda ${idx + 1}: pendiente`);
+			}
+			updateScore(0, 0, duelResult.rounds.length);
+			scoreboard.querySelector("[data-score-status]")!.textContent = "RONDAS GANADAS";
+
+			for (let i = 0; i < duelResult.rounds.length; i++) {
+				if (skipRequested || runId !== fightRunId) return;
+				await playRound(i, runId);
+			}
+			if (skipRequested || runId !== fightRunId) return;
+			showVerdict(true);
+		}
+
 		async function openCurtainAndStart() {
 			let fromHomeCurtain = false;
 			try {
@@ -955,11 +968,7 @@ const chips = Array.from({ length: 6 }, (_, i) => i);
 			} catch {}
 
 			await playCurtainOpen(curtain, fromHomeCurtain);
-
-			for (let i = 0; i < duelResult.rounds.length; i++) {
-				await playRound(i);
-			}
-			showVerdict(true);
+			await runFightSequence();
 		}
 
 		openCurtainAndStart();

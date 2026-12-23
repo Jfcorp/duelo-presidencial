@@ -39,6 +39,7 @@ const COLORS = {
 	cream: "#fff6d6",
 	ink: "#0a2a6b",
 	red: "#e4262c",
+	redInk: "#b0181e",
 	blue: "#1f4fd8",
 	tie: "#364360",
 	gr: "#4b5875",
@@ -66,15 +67,96 @@ function loadAvatarImage(src: string): Promise<HTMLImageElement | null> {
 	return promise;
 }
 
-function formatCompactSignedMetric(value: number | null, unit: string, isUnavailable: boolean): string {
-	if (value === null || isUnavailable) return "Sin dato comparable";
-	if (value === 0) return "0%";
-	const absVal = Math.abs(value);
-	const formatted = absVal.toLocaleString("es-CO", { maximumFractionDigits: 1 });
-	const sign = value < 0 ? "−" : "+";
-	if (unit === "%") return `${sign}${formatted}%`;
-	const singularPt = unit === "pts" && (absVal === 1 || formatted === "1");
-	return `${sign}${formatted} ${singularPt ? "pt" : unit}`;
+function formatCompactNumber(n: number, maxDecimals = 1): string {
+	return Math.abs(n).toLocaleString("es-CO", { maximumFractionDigits: maxDecimals });
+}
+
+function formatShareTileReadout(
+	round: RoundOutcome,
+	side: "blue" | "red",
+): { metricText: string; subtext: string } {
+	const rec = side === "blue" ? round.blueRecord : round.redRecord;
+	const val = side === "blue" ? round.blueValue : round.redValue;
+	const { id, shortUnit } = round.indicator;
+
+	if (val === null || rec.status === "unavailable") {
+		return { metricText: "Sin dato", subtext: "No comparable" };
+	}
+
+	const absFmt = formatCompactNumber(val, 1);
+	const isZero = Math.abs(val) < 0.05;
+	const hasRange = rec.startValue != null && rec.endValue != null;
+	const startFmt = hasRange ? formatCompactNumber(rec.startValue!, 1) : "";
+	const endFmt = hasRange ? formatCompactNumber(rec.endValue!, 1) : "";
+
+	if (id === "salario_minimo") {
+		if (isZero) return { metricText: "Sin cambio", subtext: "en poder de compra" };
+		return {
+			metricText: val > 0 ? `Ganó ${absFmt}%` : `Perdió ${absFmt}%`,
+			subtext: "en poder de compra",
+		};
+	}
+
+	if (id === "dolar") {
+		const sub = hasRange
+			? `de $${formatCompactNumber(rec.startValue!, 0)} a $${formatCompactNumber(rec.endValue!, 0)}`
+			: "precio del dólar";
+		if (isZero) return { metricText: "Sin cambio", subtext: sub };
+		return {
+			metricText: val > 0 ? `Subió ${absFmt}%` : `Bajó ${absFmt}%`,
+			subtext: sub,
+		};
+	}
+
+	if (id === "gasolina") {
+		const sub = hasRange
+			? `de $${formatCompactNumber(rec.startValue!, 0)} a $${formatCompactNumber(rec.endValue!, 0)}`
+			: "precio por galón";
+		if (isZero) return { metricText: "Sin cambio", subtext: sub };
+		return {
+			metricText: val > 0 ? `Subió ${absFmt}%` : `Bajó ${absFmt}%`,
+			subtext: sub,
+		};
+	}
+
+	const unitLabel =
+		shortUnit === "%"
+			? "%"
+			: shortUnit === "pts"
+				? absFmt === "1"
+					? " pt"
+					: " pts"
+				: ` ${shortUnit}`;
+
+	const metricText = isZero
+		? "Sin cambio"
+		: val > 0
+			? `Subió ${absFmt}${unitLabel}`
+			: `Bajó ${absFmt}${unitLabel}`;
+
+	const pctRangeIndicators: IndicatorId[] = ["inflacion", "desempleo", "pib", "deuda", "tasa_politica", "pobreza", "ied", "agro"];
+	if (hasRange && pctRangeIndicators.includes(id)) {
+		return { metricText, subtext: `de ${startFmt}% a ${endFmt}%` };
+	}
+
+	const fallbackSubtext: Partial<Record<IndicatorId, string>> = {
+		inflacion: "costo de vida",
+		desempleo: "tasa de desempleo",
+		seguridad: hasRange ? `de ${startFmt} a ${endFmt} / 100k` : "homicidios / 100 mil",
+		pib: "crecimiento del PIB",
+		deuda: "deuda (% del PIB)",
+		tasa_politica: "tasa de interés",
+		pobreza: "pobreza monetaria",
+		ied: "inversión (% del PIB)",
+		educacion: hasRange ? `de ${formatCompactNumber(rec.startValue!, 0)} a ${formatCompactNumber(rec.endValue!, 0)} PISA` : "puntaje PISA",
+		agro: "crecimiento del agro",
+		turismo: "visitantes al país",
+	};
+
+	return {
+		metricText,
+		subtext: fallbackSubtext[id] ?? "",
+	};
 }
 
 function shortIndicatorLabel(id: IndicatorId, fallbackTitle: string): string {
@@ -84,13 +166,13 @@ function shortIndicatorLabel(id: IndicatorId, fallbackTitle: string): string {
 		seguridad: "Seguridad",
 		pib: "Crecimiento",
 		dolar: "Dólar",
-		deuda: "Deuda",
-		salario_minimo: "Mínimo real",
+		deuda: "Deuda pública",
+		salario_minimo: "Salario mínimo",
 		tasa_politica: "Tasa interés",
 		gasolina: "Gasolina",
 		pobreza: "Pobreza",
-		ied: "IED",
-		educacion: "PISA",
+		ied: "Inversión ext.",
+		educacion: "Educación PISA",
 		agro: "Agro",
 		turismo: "Turismo",
 	};
@@ -133,6 +215,7 @@ export interface HighlightStatTile {
 	featuredSide: "blue" | "red" | null;
 	featuredMandate: MandateSummary | null;
 	metricText: string;
+	subtext: string;
 	isUnavailable: boolean;
 }
 
@@ -169,7 +252,8 @@ export function pickHighlightTiles(detail: ShareCardVerdictDetail): HighlightSta
 				round,
 				featuredSide: null,
 				featuredMandate: null,
-				metricText: "Sin dato comparable",
+				metricText: "Sin dato",
+				subtext: "No comparable",
 				isUnavailable: true,
 			};
 		}
@@ -181,15 +265,15 @@ export function pickHighlightTiles(detail: ShareCardVerdictDetail): HighlightSta
 			side = "red";
 		}
 
-		const val = side === "blue" ? round.blueValue : round.redValue;
-		const status = side === "blue" ? round.blueRecord.status : round.redRecord.status;
 		const mandate = side === "blue" ? blue : red;
+		const readout = formatShareTileReadout(round, side);
 
 		return {
 			round,
 			featuredSide: side,
 			featuredMandate: mandate,
-			metricText: formatCompactSignedMetric(val, round.indicator.shortUnit, status === "unavailable"),
+			metricText: readout.metricText,
+			subtext: readout.subtext,
 			isUnavailable: false,
 		};
 	});
@@ -316,29 +400,19 @@ function drawSunburst(
 	ctx.restore();
 }
 
-function drawLaurelWreath(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number) {
-	ctx.save();
-	ctx.strokeStyle = COLORS.ink;
+function drawTricolorSash(
+	ctx: CanvasRenderingContext2D,
+	x: number,
+	y: number,
+	w: number,
+	h: number,
+) {
 	ctx.fillStyle = COLORS.paper;
-	ctx.lineWidth = 3;
-
-	// Left and right laurel leaves along arc
-	for (const side of [-1, 1]) {
-		for (let i = 0; i < 5; i++) {
-			const angle = Math.PI * 0.55 + i * 0.24;
-			const lx = cx + Math.cos(angle) * r * side;
-			const ly = cy + Math.sin(angle) * r * 0.55;
-			ctx.save();
-			ctx.translate(lx, ly);
-			ctx.rotate(side * (0.4 + i * 0.15));
-			ctx.beginPath();
-			ctx.ellipse(0, 0, 12, 6, 0, 0, Math.PI * 2);
-			ctx.fill();
-			ctx.stroke();
-			ctx.restore();
-		}
-	}
-	ctx.restore();
+	ctx.fillRect(x, y, w * 0.5, h);
+	ctx.fillStyle = COLORS.blue;
+	ctx.fillRect(x + w * 0.5, y, w * 0.25, h);
+	ctx.fillStyle = COLORS.red;
+	ctx.fillRect(x + w * 0.75, y, w * 0.25, h);
 }
 
 function drawIndicatorIcon(
@@ -540,29 +614,42 @@ export async function renderShareCardBlob(
 		}
 	}
 
-	const pad = 44;
+	const pad = 40;
 	const cardW = width - pad * 2;
-	const headerH = isTall ? 84 : 70;
+	const headerH = isTall ? 88 : 72;
+	const sashH = 8;
 
 	// Outer frame box
 	drawPosterRect(ctx, pad, pad, cardW, height - pad * 2, COLORS.cream, COLORS.ink, 10, 5);
 
-	// Top Masthead Bar
+	// Top Masthead Bar + Tricolor Sash
 	ctx.fillStyle = COLORS.ink;
 	ctx.fillRect(pad, pad, cardW, headerH);
 	ctx.fillStyle = COLORS.paper;
-	ctx.font = `800 ${isTall ? 34 : 30}px ${DISPLAY_FONT}`;
+	ctx.font = `800 ${isTall ? 36 : 30}px ${DISPLAY_FONT}`;
 	ctx.textAlign = "left";
 	ctx.textBaseline = "middle";
-	ctx.fillText("★ DUELO PRESIDENCIAL", pad + 26, pad + headerH / 2);
+	ctx.fillText("★ DUELO PRESIDENCIAL", pad + 28, pad + headerH / 2 + 1);
 
+	// Right pill inside masthead
+	const pillText = "MI VEREDICTO";
+	ctx.font = `800 ${isTall ? 21 : 18}px ${SANS_FONT}`;
+	const pillW = ctx.measureText(pillText).width + 28;
+	const pillH = isTall ? 38 : 32;
+	const pillX = pad + cardW - 26 - pillW;
+	const pillY = pad + (headerH - pillH) / 2;
+	ctx.fillStyle = COLORS.red;
+	ctx.fillRect(pillX, pillY, pillW, pillH);
 	ctx.fillStyle = COLORS.white;
-	ctx.font = `800 ${isTall ? 24 : 21}px ${SANS_FONT}`;
-	ctx.textAlign = "right";
-	ctx.fillText("MI VEREDICTO", pad + cardW - 26, pad + headerH / 2);
+	ctx.textAlign = "center";
+	ctx.fillText(pillText, pillX + pillW / 2, pillY + pillH / 2 + 1);
+
+	drawTricolorSash(ctx, pad + 3, pad + headerH, cardW - 6, sashH);
+	ctx.fillStyle = COLORS.ink;
+	ctx.fillRect(pad, pad + headerH + sashH, cardW, 3);
 
 	// Optional status chips row (provisional / equal window)
-	let cursorY = pad + headerH + (isTall ? 18 : 12);
+	let cursorY = pad + headerH + sashH + (isTall ? 22 : 14);
 	const chips: Array<{ text: string; bg: string; fg: string }> = [];
 	if (detail.isProvisional) {
 		chips.push({
@@ -578,8 +665,9 @@ export async function renderShareCardBlob(
 			fg: COLORS.paper,
 		});
 	}
-	if (chips.length > 0) {
-		let cx = pad + 22;
+	const hasChips = chips.length > 0;
+	if (hasChips) {
+		let cx = pad + 24;
 		ctx.font = `800 18px ${SANS_FONT}`;
 		for (const chip of chips) {
 			const tw = ctx.measureText(chip.text).width + 24;
@@ -590,13 +678,13 @@ export async function renderShareCardBlob(
 			ctx.fillText(chip.text, cx + 12, cursorY + 17);
 			cx += tw + 12;
 		}
-		cursorY += 46;
+		cursorY += 44;
 	}
 
-	// SECTION 1: CONTENDERS (winner larger & prominent, opponent smaller & dignified; balanced on tie)
-	const stageX = pad + 20;
-	const stageW = cardW - 40;
-	const stageH = isTall ? 510 : 320;
+	// SECTION 1: CONTENDERS (balanced heights for 9:16 & 4:5 with zero bottom gap)
+	const stageX = pad + 24;
+	const stageW = cardW - 48;
+	const stageH = isTall ? (hasChips ? 556 : 596) : (hasChips ? 304 : 332);
 	drawPosterRect(ctx, stageX, cursorY, stageW, stageH, COLORS.paper, COLORS.ink, 0, 4);
 
 	if (detail.tally.winner === "tie") {
@@ -612,32 +700,32 @@ export async function renderShareCardBlob(
 			stageH - 8,
 		);
 
-		const halfW = (stageW - 80) / 2;
+		const halfW = (stageW - 84) / 2;
 		drawAvatarContained(
 			ctx,
 			blueImg,
 			stageX + 24,
-			cursorY + 16,
+			cursorY + 18,
 			halfW,
-			stageH - 96,
+			stageH - 102,
 			detail.blue.shortName,
 		);
 		drawAvatarContained(
 			ctx,
 			redImg,
 			stageX + stageW - halfW - 24,
-			cursorY + 16,
+			cursorY + 18,
 			halfW,
-			stageH - 96,
+			stageH - 102,
 			detail.red.shortName,
 		);
 
-		// Center VS
+		// Center VS (aligned to unified -2deg tilt)
 		ctx.save();
-		ctx.translate(stageX + stageW / 2, cursorY + stageH * 0.44);
-		ctx.rotate(-0.06);
+		ctx.translate(stageX + stageW / 2, cursorY + stageH * 0.43);
+		ctx.rotate(-0.035);
 		ctx.fillStyle = COLORS.ink;
-		ctx.font = `900 ${isTall ? 72 : 56}px ${DISPLAY_FONT}`;
+		ctx.font = `900 ${isTall ? 74 : 56}px ${DISPLAY_FONT}`;
 		ctx.textAlign = "center";
 		ctx.textBaseline = "middle";
 		ctx.fillText("VS", 5, 5);
@@ -646,12 +734,12 @@ export async function renderShareCardBlob(
 		ctx.restore();
 
 		// Nameplates
-		const plateH = 74;
-		const plateY = cursorY + stageH - plateH - 12;
-		drawPosterRect(ctx, stageX + 16, plateY, halfW, plateH, COLORS.white, COLORS.ink, 4, 3);
+		const plateH = 76;
+		const plateY = cursorY + stageH - plateH - 14;
+		drawPosterRect(ctx, stageX + 18, plateY, halfW, plateH, COLORS.white, COLORS.ink, 4, 3);
 		drawPosterRect(
 			ctx,
-			stageX + stageW - halfW - 16,
+			stageX + stageW - halfW - 18,
 			plateY,
 			halfW,
 			plateH,
@@ -662,28 +750,28 @@ export async function renderShareCardBlob(
 		);
 
 		ctx.fillStyle = COLORS.blue;
-		ctx.fillRect(stageX + 16, plateY, halfW, 24);
+		ctx.fillRect(stageX + 18, plateY, halfW, 24);
 		ctx.fillStyle = COLORS.white;
 		ctx.font = `800 16px ${SANS_FONT}`;
 		ctx.textAlign = "center";
 		ctx.textBaseline = "middle";
-		ctx.fillText(`◆ AZUL · ${detail.blue.period}`, stageX + 16 + halfW / 2, plateY + 12);
+		ctx.fillText(`◆ AZUL · ${detail.blue.period}`, stageX + 18 + halfW / 2, plateY + 12);
 
 		ctx.fillStyle = COLORS.ink;
-		const bSize = fitTextSingleLine(ctx, detail.blue.shortName, halfW - 20, 32, 20, "800", DISPLAY_FONT);
+		const bSize = fitTextSingleLine(ctx, detail.blue.shortName, halfW - 24, 32, 20, "800", DISPLAY_FONT);
 		ctx.font = `800 ${bSize}px ${DISPLAY_FONT}`;
-		ctx.fillText(detail.blue.shortName, stageX + 16 + halfW / 2, plateY + 50);
+		ctx.fillText(detail.blue.shortName, stageX + 18 + halfW / 2, plateY + 51);
 
 		ctx.fillStyle = COLORS.red;
-		ctx.fillRect(stageX + stageW - halfW - 16, plateY, halfW, 24);
+		ctx.fillRect(stageX + stageW - halfW - 18, plateY, halfW, 24);
 		ctx.fillStyle = COLORS.white;
 		ctx.font = `800 16px ${SANS_FONT}`;
-		ctx.fillText(`▲ ROJO · ${detail.red.period}`, stageX + stageW - halfW / 2 - 16, plateY + 12);
+		ctx.fillText(`▲ ROJO · ${detail.red.period}`, stageX + stageW - halfW / 2 - 18, plateY + 12);
 
 		ctx.fillStyle = COLORS.ink;
-		const rSize = fitTextSingleLine(ctx, detail.red.shortName, halfW - 20, 32, 20, "800", DISPLAY_FONT);
+		const rSize = fitTextSingleLine(ctx, detail.red.shortName, halfW - 24, 32, 20, "800", DISPLAY_FONT);
 		ctx.font = `800 ${rSize}px ${DISPLAY_FONT}`;
-		ctx.fillText(detail.red.shortName, stageX + stageW - halfW / 2 - 16, plateY + 50);
+		ctx.fillText(detail.red.shortName, stageX + stageW - halfW / 2 - 18, plateY + 51);
 	} else {
 		const isBlueWinner = detail.tally.winner === "blue";
 		const winner = isBlueWinner ? detail.blue : detail.red;
@@ -698,14 +786,14 @@ export async function renderShareCardBlob(
 			ctx,
 			stageX + winPanelW / 2,
 			cursorY + stageH * 0.52,
-			stageW * 0.65,
+			stageW * 0.68,
 			stageX + 4,
 			cursorY + 4,
 			winPanelW - 4,
 			stageH - 8,
 		);
 
-		// Divider & dignified muted background for opponent
+		// Divider & clean cream background for opponent
 		ctx.fillStyle = COLORS.cream;
 		ctx.fillRect(stageX + winPanelW, cursorY + 4, losePanelW - 4, stageH - 8);
 		ctx.beginPath();
@@ -715,23 +803,27 @@ export async function renderShareCardBlob(
 		ctx.strokeStyle = COLORS.ink;
 		ctx.stroke();
 
-		// Uniform championship laurel badge
-		drawLaurelWreath(ctx, stageX + winPanelW / 2, cursorY + 34, 70);
-		drawPosterRect(ctx, stageX + winPanelW / 2 - 115, cursorY + 14, 230, 34, COLORS.ink, COLORS.red, 3, 2);
+		// Clean Championship Badge (no noisy overlapping ellipses)
+		drawPosterRect(ctx, stageX + winPanelW / 2 - 124, cursorY + 16, 248, 36, COLORS.ink, COLORS.red, 4, 2);
 		ctx.fillStyle = COLORS.paper;
-		ctx.font = `800 18px ${SANS_FONT}`;
+		ctx.font = `800 19px ${SANS_FONT}`;
 		ctx.textAlign = "center";
 		ctx.textBaseline = "middle";
-		ctx.fillText("★ CAMPEÓN DEL DUELO", stageX + winPanelW / 2, cursorY + 31);
+		ctx.fillText("★ CAMPEÓN DEL DUELO", stageX + winPanelW / 2, cursorY + 34);
+
+		// Subtle rival label on right panel
+		ctx.fillStyle = COLORS.gr;
+		ctx.font = `800 16px ${SANS_FONT}`;
+		ctx.fillText("RIVAL", stageX + winPanelW + losePanelW / 2, cursorY + 30);
 
 		// Winner avatar (larger)
 		drawAvatarContained(
 			ctx,
 			winnerImg,
 			stageX + 20,
-			cursorY + 48,
+			cursorY + 58,
 			winPanelW - 40,
-			stageH - 134,
+			stageH - 148,
 			winner.shortName,
 		);
 
@@ -739,94 +831,95 @@ export async function renderShareCardBlob(
 		drawAvatarContained(
 			ctx,
 			loserImg,
-			stageX + winPanelW + 26,
-			cursorY + (isTall ? 130 : 66),
-			losePanelW - 52,
-			stageH - (isTall ? 225 : 156),
+			stageX + winPanelW + 24,
+			cursorY + (isTall ? 136 : 62),
+			losePanelW - 48,
+			stageH - (isTall ? 232 : 154),
 			loser.shortName,
 		);
 
-		// Winner Nameplate with uniform sash
-		const wPlateY = cursorY + stageH - 86;
-		drawPosterRect(ctx, stageX + 16, wPlateY, winPanelW - 32, 74, COLORS.white, COLORS.ink, 5, 3);
-		// Uniform tri-color sash bar
-		ctx.fillStyle = COLORS.paper;
-		ctx.fillRect(stageX + 16, wPlateY, (winPanelW - 32) * 0.5, 10);
-		ctx.fillStyle = COLORS.blue;
-		ctx.fillRect(stageX + 16 + (winPanelW - 32) * 0.5, wPlateY, (winPanelW - 32) * 0.25, 10);
-		ctx.fillStyle = COLORS.red;
-		ctx.fillRect(stageX + 16 + (winPanelW - 32) * 0.75, wPlateY, (winPanelW - 32) * 0.25, 10);
+		// Winner Nameplate with uniform tri-color sash
+		const wPlateY = cursorY + stageH - 88;
+		drawPosterRect(ctx, stageX + 18, wPlateY, winPanelW - 36, 74, COLORS.white, COLORS.ink, 4, 3);
+		drawTricolorSash(ctx, stageX + 18, wPlateY, winPanelW - 36, 9);
 
 		const wShape = isBlueWinner ? "◆ AZUL" : "▲ ROJO";
-		ctx.fillStyle = isBlueWinner ? COLORS.blue : COLORS.red;
+		ctx.fillStyle = isBlueWinner ? COLORS.blue : COLORS.redInk;
 		ctx.font = `800 17px ${SANS_FONT}`;
 		ctx.textAlign = "center";
 		ctx.textBaseline = "middle";
 		ctx.fillText(`${wShape} · ${winner.period}`, stageX + winPanelW / 2, wPlateY + 24);
 
 		ctx.fillStyle = COLORS.ink;
-		const wSize = fitTextSingleLine(ctx, winner.name, winPanelW - 52, 34, 20, "800", DISPLAY_FONT);
+		const wSize = fitTextSingleLine(ctx, winner.name, winPanelW - 56, 34, 20, "800", DISPLAY_FONT);
 		ctx.font = `800 ${wSize}px ${DISPLAY_FONT}`;
 		ctx.fillText(winner.name, stageX + winPanelW / 2, wPlateY + 53);
 
 		// Opponent Nameplate
-		const lPlateY = cursorY + stageH - 82;
-		drawPosterRect(ctx, stageX + winPanelW + 14, lPlateY, losePanelW - 28, 70, COLORS.white, COLORS.ink, 4, 3);
+		const lPlateY = cursorY + stageH - 84;
+		drawPosterRect(ctx, stageX + winPanelW + 16, lPlateY, losePanelW - 32, 70, COLORS.white, COLORS.ink, 3, 3);
 		const lShape = isBlueWinner ? "▲ ROJO" : "◆ AZUL";
 		ctx.fillStyle = isBlueWinner ? COLORS.red : COLORS.blue;
-		ctx.fillRect(stageX + winPanelW + 14, lPlateY, losePanelW - 28, 22);
+		ctx.fillRect(stageX + winPanelW + 16, lPlateY, losePanelW - 32, 22);
 		ctx.fillStyle = COLORS.white;
 		ctx.font = `800 15px ${SANS_FONT}`;
 		ctx.fillText(`${lShape} · ${loser.period}`, stageX + winPanelW + losePanelW / 2, lPlateY + 11);
 
 		ctx.fillStyle = COLORS.ink;
-		const lSize = fitTextSingleLine(ctx, loser.shortName, losePanelW - 44, 26, 17, "800", DISPLAY_FONT);
+		const lSize = fitTextSingleLine(ctx, loser.shortName, losePanelW - 48, 26, 17, "800", DISPLAY_FONT);
 		ctx.font = `800 ${lSize}px ${DISPLAY_FONT}`;
 		ctx.fillText(loser.shortName, stageX + winPanelW + losePanelW / 2, lPlateY + 48);
 	}
 
-	cursorY += stageH + (isTall ? 26 : 16);
+	cursorY += stageH + (isTall ? 24 : 16);
 
-	// SECTION 2: GIANT SCORE + 6 ROUND SQUARES
-	const scoreBoxH = isTall ? 156 : 122;
-	drawPosterRect(ctx, stageX, cursorY, stageW, scoreBoxH, COLORS.ink, COLORS.red, 6, 4);
+	// SECTION 2: CLEAN MONUMENTAL SCOREBOARD (no redundant repeated digits)
+	const scoreBoxH = isTall ? 148 : 114;
+	drawPosterRect(ctx, stageX, cursorY, stageW, scoreBoxH, COLORS.ink, COLORS.red, 5, 4);
 
 	ctx.textBaseline = "middle";
 	const scoreCenterY = cursorY + scoreBoxH / 2;
 
-	// Blue score left
+	// Blue contender left
 	ctx.fillStyle = "#8eb0ff";
-	ctx.font = `800 ${isTall ? 24 : 20}px ${SANS_FONT}`;
+	ctx.font = `800 ${isTall ? 28 : 22}px ${DISPLAY_FONT}`;
 	ctx.textAlign = "left";
-	ctx.fillText(`◆ ${detail.blue.shortName.toUpperCase()}`, stageX + 26, scoreCenterY - 22);
-	ctx.fillStyle = COLORS.white;
-	ctx.font = `900 ${isTall ? 68 : 54}px ${DISPLAY_FONT}`;
-	ctx.fillText(String(detail.tally.blue), stageX + 26, scoreCenterY + 22);
+	ctx.fillText(`◆ ${detail.blue.shortName.toUpperCase()}`, stageX + 28, scoreCenterY - 14);
+	ctx.fillStyle = COLORS.cream;
+	ctx.font = `700 ${isTall ? 20 : 17}px ${SANS_FONT}`;
+	ctx.fillText(detail.blue.period, stageX + 28, scoreCenterY + 20);
 
-	// Center Giant Score
+	// Center Monumental Score
 	ctx.fillStyle = COLORS.paper;
-	ctx.font = `900 ${isTall ? 88 : 68}px ${DISPLAY_FONT}`;
+	ctx.font = `900 ${isTall ? 82 : 64}px ${DISPLAY_FONT}`;
 	ctx.textAlign = "center";
-	ctx.fillText(`${detail.tally.blue} — ${detail.tally.red}`, stageX + stageW / 2, scoreCenterY + 2);
+	ctx.fillText(`${detail.tally.blue} — ${detail.tally.red}`, stageX + stageW / 2, scoreCenterY - 6);
+	ctx.fillStyle = COLORS.cream;
+	ctx.font = `800 ${isTall ? 16 : 14}px ${SANS_FONT}`;
+	ctx.fillText(
+		`${detail.tally.comparableRounds} DE ${detail.rounds.length} RONDAS COMPARABLES`,
+		stageX + stageW / 2,
+		scoreCenterY + (isTall ? 46 : 36),
+	);
 
-	// Red score right
+	// Red contender right
 	ctx.fillStyle = "#ff9396";
-	ctx.font = `800 ${isTall ? 24 : 20}px ${SANS_FONT}`;
+	ctx.font = `800 ${isTall ? 28 : 22}px ${DISPLAY_FONT}`;
 	ctx.textAlign = "right";
-	ctx.fillText(`${detail.red.shortName.toUpperCase()} ▲`, stageX + stageW - 26, scoreCenterY - 22);
-	ctx.fillStyle = COLORS.white;
-	ctx.font = `900 ${isTall ? 68 : 54}px ${DISPLAY_FONT}`;
-	ctx.fillText(String(detail.tally.red), stageX + stageW - 26, scoreCenterY + 22);
+	ctx.fillText(`${detail.red.shortName.toUpperCase()} ▲`, stageX + stageW - 28, scoreCenterY - 14);
+	ctx.fillStyle = COLORS.cream;
+	ctx.font = `700 ${isTall ? 20 : 17}px ${SANS_FONT}`;
+	ctx.fillText(detail.red.period, stageX + stageW - 28, scoreCenterY + 20);
 
 	cursorY += scoreBoxH + (isTall ? 20 : 14);
 
-	// 6 Round Squares
-	const sqGap = 12;
-	const sqW = (stageW - sqGap * 5) / 6;
-	const sqH = isTall ? 130 : 104;
+	// 6 Round Rail (unified framed bar matching DuelArena)
+	const sqW = stageW / 6;
+	const sqH = isTall ? 128 : 98;
+	drawPosterRect(ctx, stageX, cursorY, stageW, sqH, COLORS.cream, COLORS.ink, 4, 3);
 
 	detail.rounds.forEach((r, idx) => {
-		const sx = stageX + idx * (sqW + sqGap);
+		const sx = stageX + idx * sqW;
 		const sy = cursorY;
 
 		let mode: "blue" | "red" | "tie" | "unavailable" = "tie";
@@ -838,7 +931,7 @@ export async function renderShareCardBlob(
 			mode = "unavailable";
 			baseColor = COLORS.gr;
 			symbol = "—";
-			badgeLines = ["SIN DATO", "COMPARABLE"];
+			badgeLines = ["SIN DATO"];
 		} else if (r.winner === "blue") {
 			mode = "blue";
 			baseColor = COLORS.blue;
@@ -851,179 +944,183 @@ export async function renderShareCardBlob(
 			badgeLines = ["ROJO"];
 		}
 
-		ctx.fillStyle = COLORS.ink;
-		ctx.fillRect(sx + 4, sy + 4, sqW, sqH);
-		drawStripeFill(ctx, sx, sy, sqW, sqH, baseColor, mode);
-		ctx.lineWidth = 3;
-		ctx.strokeStyle = COLORS.ink;
-		ctx.strokeRect(sx, sy, sqW, sqH);
+		drawStripeFill(ctx, sx + 1.5, sy + 1.5, sqW - 3, sqH - 3, baseColor, mode);
+		if (idx > 0) {
+			ctx.beginPath();
+			ctx.moveTo(sx, sy);
+			ctx.lineTo(sx, sy + sqH);
+			ctx.lineWidth = 3;
+			ctx.strokeStyle = COLORS.ink;
+			ctx.stroke();
+		}
 
 		ctx.fillStyle = COLORS.white;
 		ctx.textAlign = "center";
 		ctx.textBaseline = "middle";
+		ctx.font = `800 ${isTall ? 26 : 22}px ${DISPLAY_FONT}`;
+		ctx.fillText(symbol, sx + sqW / 2, sy + (isTall ? 28 : 20));
 
-		if (badgeLines.length === 2) {
-			ctx.font = `800 ${isTall ? 24 : 20}px ${DISPLAY_FONT}`;
-			ctx.fillText(symbol, sx + sqW / 2, sy + (isTall ? 21 : 16));
+		ctx.font = `800 ${isTall ? 16 : 14}px ${SANS_FONT}`;
+		ctx.fillText(badgeLines[0], sx + sqW / 2, sy + (isTall ? 56 : 43));
 
-			const line1Size = fitTextSingleLine(
-				ctx,
-				badgeLines[0],
-				sqW - 14,
-				isTall ? 15 : 13,
-				10,
-				"800",
-				SANS_FONT,
-			);
-			ctx.font = `800 ${line1Size}px ${SANS_FONT}`;
-			ctx.fillText(badgeLines[0], sx + sqW / 2, sy + (isTall ? 46 : 37));
-
-			const line2Size = fitTextSingleLine(
-				ctx,
-				badgeLines[1],
-				sqW - 14,
-				isTall ? 14 : 12,
-				9,
-				"800",
-				SANS_FONT,
-			);
-			ctx.font = `800 ${line2Size}px ${SANS_FONT}`;
-			ctx.fillText(badgeLines[1], sx + sqW / 2, sy + (isTall ? 65 : 53));
-		} else {
-			ctx.font = `800 ${isTall ? 28 : 24}px ${DISPLAY_FONT}`;
-			ctx.fillText(symbol, sx + sqW / 2, sy + (isTall ? 28 : 22));
-
-			ctx.font = `800 ${isTall ? 17 : 15}px ${SANS_FONT}`;
-			ctx.fillText(badgeLines[0], sx + sqW / 2, sy + (isTall ? 60 : 48));
-		}
-
-		// Bottom indicator pill inside square
-		ctx.fillStyle = "rgba(255, 246, 214, 0.94)";
-		ctx.fillRect(sx + 6, sy + sqH - (isTall ? 44 : 36), sqW - 12, isTall ? 36 : 30);
+		// Bottom indicator strip inside cell
+		const stripH = isTall ? 38 : 30;
+		ctx.fillStyle = COLORS.cream;
+		ctx.fillRect(sx + 2, sy + sqH - stripH - 2, sqW - 4, stripH);
 		ctx.fillStyle = COLORS.ink;
+		ctx.fillRect(sx + 2, sy + sqH - stripH - 2, sqW - 4, 2);
 		const lbl = shortIndicatorLabel(r.indicator.id, r.indicator.title).toUpperCase();
-		const lblSize = fitTextSingleLine(ctx, lbl, sqW - 18, 16, 11, "800", SANS_FONT);
+		const lblSize = fitTextSingleLine(ctx, lbl, sqW - 14, 15, 11, "800", SANS_FONT);
 		ctx.font = `800 ${lblSize}px ${SANS_FONT}`;
-		ctx.fillText(lbl, sx + sqW / 2, sy + sqH - (isTall ? 26 : 21));
+		ctx.fillText(lbl, sx + sqW / 2, sy + sqH - stripH / 2 - 1);
 	});
 
-	cursorY += sqH + (isTall ? 24 : 16);
+	cursorY += sqH + (isTall ? 24 : 14);
 
-	// SECTION 3: ONE-LINE HOOK
+	// SECTION 3: ONE-LINE VERDICT HOOK
 	const hookText = buildVerdictHookLine(detail);
-	const hookH = isTall ? 116 : 92;
-	drawPosterRect(ctx, stageX, cursorY, stageW, hookH, COLORS.paper, COLORS.ink, 5, 4);
+	const hookH = isTall ? 112 : 84;
+	drawPosterRect(ctx, stageX, cursorY, stageW, hookH, COLORS.paper, COLORS.ink, 4, 3);
 
 	ctx.fillStyle = COLORS.ink;
 	ctx.textAlign = "center";
 	ctx.textBaseline = "middle";
-	const singleHookSize = fitTextSingleLine(ctx, hookText, stageW - 44, isTall ? 34 : 28, 22, "800", SANS_FONT);
+	const singleHookSize = fitTextSingleLine(ctx, hookText, stageW - 48, isTall ? 34 : 27, 21, "800", SANS_FONT);
 	ctx.font = `800 ${singleHookSize}px ${SANS_FONT}`;
-	if (ctx.measureText(hookText).width <= stageW - 44) {
+	if (ctx.measureText(hookText).width <= stageW - 48) {
 		ctx.fillText(hookText, stageX + stageW / 2, cursorY + hookH / 2);
 	} else {
-		ctx.font = `800 ${isTall ? 28 : 24}px ${SANS_FONT}`;
-		const lines = wrapTextLines(ctx, hookText, stageW - 44, 2);
-		const lineSpacing = isTall ? 34 : 28;
+		ctx.font = `800 ${isTall ? 28 : 23}px ${SANS_FONT}`;
+		const lines = wrapTextLines(ctx, hookText, stageW - 48, 2);
+		const lineSpacing = isTall ? 34 : 27;
 		const startY = cursorY + hookH / 2 - ((lines.length - 1) * lineSpacing) / 2;
 		lines.forEach((line, li) => {
 			ctx.fillText(line, stageX + stageW / 2, startY + li * lineSpacing);
 		});
 	}
 
-	cursorY += hookH + (isTall ? 26 : 16);
+	cursorY += hookH + (isTall ? 24 : 14);
 
-	// SECTION 4: 3 LARGE NUMBERS WITH ICONS AND NO PARAGRAPHS
+	// SECTION 4: 3 LARGE NUMBERS WITH ICONS AND CLEAN LIGHT CARDS
 	const tiles = pickHighlightTiles(detail);
 	const tileGap = 16;
 	const tileW = (stageW - tileGap * 2) / 3;
-	const tileH = isTall ? 320 : 228;
+	const ctaH = isTall ? 116 : 82;
+	const sourcesH = isTall ? 104 : 74;
+	const bottomReserve = ctaH + sourcesH + (isTall ? 40 : 24);
+	const tileH = Math.max(isTall ? 310 : 206, height - pad - cursorY - bottomReserve);
 
 	tiles.forEach((tile, idx) => {
 		const tx = stageX + idx * (tileW + tileGap);
 		const ty = cursorY;
-		drawPosterRect(ctx, tx, ty, tileW, tileH, COLORS.white, COLORS.ink, 5, 4);
+		drawPosterRect(ctx, tx, ty, tileW, tileH, COLORS.white, COLORS.ink, 4, 3);
 
-		// Top ribbon
-		const ribbonH = isTall ? 46 : 38;
-		const ribbonColor =
-			tile.isUnavailable
-				? COLORS.gr
-				: tile.featuredSide === "blue"
-					? COLORS.blue
-					: COLORS.red;
-		ctx.fillStyle = ribbonColor;
-		ctx.fillRect(tx, ty, tileW, ribbonH);
-		ctx.fillStyle = COLORS.white;
+		// Top corner color bar + subtle cream header band
+		const accentH = 10;
+		const headerBandH = isTall ? 44 : 36;
+		const accentColor = tile.isUnavailable
+			? COLORS.gr
+			: tile.featuredSide === "blue"
+				? COLORS.blue
+				: COLORS.red;
+		ctx.fillStyle = accentColor;
+		ctx.fillRect(tx + 1.5, ty + 1.5, tileW - 3, accentH);
+
+		ctx.fillStyle = COLORS.cream;
+		ctx.fillRect(tx + 1.5, ty + accentH + 1.5, tileW - 3, headerBandH);
+		ctx.fillStyle = COLORS.ink;
+		ctx.fillRect(tx, ty + accentH + headerBandH, tileW, 2);
+
+		ctx.fillStyle = tile.isUnavailable
+			? COLORS.gr
+			: tile.featuredSide === "blue"
+				? COLORS.blue
+				: COLORS.redInk;
 		ctx.font = `800 ${isTall ? 20 : 17}px ${SANS_FONT}`;
 		ctx.textAlign = "center";
 		ctx.textBaseline = "middle";
 		const ribbonText = tile.isUnavailable
 			? "— SIN DATO"
 			: `${tile.featuredSide === "blue" ? "◆" : "▲"} ${tile.featuredMandate?.shortName.toUpperCase() ?? ""}`;
-		ctx.fillText(ribbonText, tx + tileW / 2, ty + ribbonH / 2);
+		ctx.fillText(ribbonText, tx + tileW / 2, ty + accentH + headerBandH / 2 + 1);
+
+		const bodyTop = ty + accentH + headerBandH;
+		const bodyH = tileH - accentH - headerBandH;
 
 		// Icon
-		const iconSize = isTall ? 72 : 52;
-		const iconCy = ty + ribbonH + (isTall ? 58 : 40);
-		drawIndicatorIcon(ctx, tile.round.indicator.id, tx + tileW / 2, iconCy, iconSize);
+		const iconSize = isTall ? 60 : 42;
+		drawIndicatorIcon(ctx, tile.round.indicator.id, tx + tileW / 2, bodyTop + bodyH * 0.22, iconSize);
 
 		// Indicator title
 		ctx.fillStyle = COLORS.gr;
-		ctx.font = `800 ${isTall ? 22 : 18}px ${SANS_FONT}`;
-		ctx.fillText(
-			shortIndicatorLabel(tile.round.indicator.id, tile.round.indicator.title).toUpperCase(),
-			tx + tileW / 2,
-			ty + ribbonH + (isTall ? 124 : 88),
-		);
+		const titleLabel = shortIndicatorLabel(tile.round.indicator.id, tile.round.indicator.title).toUpperCase();
+		const titleFont = fitTextSingleLine(ctx, titleLabel, tileW - 24, isTall ? 20 : 16, 13, "800", SANS_FONT);
+		ctx.font = `800 ${titleFont}px ${SANS_FONT}`;
+		ctx.fillText(titleLabel, tx + tileW / 2, bodyTop + bodyH * 0.46);
 
-		// Large number (NO paragraph)
+		// Large plain-language metric (e.g., "Perdió 0,8%", "Bajó 13 pts", "Subió 48%")
 		ctx.fillStyle = tile.isUnavailable ? COLORS.gr : COLORS.ink;
 		const numFont = fitTextSingleLine(
 			ctx,
 			tile.metricText,
 			tileW - 24,
-			tile.isUnavailable ? 26 : isTall ? 52 : 42,
-			18,
+			tile.isUnavailable ? 24 : isTall ? 40 : 32,
+			16,
 			"900",
 			DISPLAY_FONT,
 		);
 		ctx.font = `900 ${numFont}px ${DISPLAY_FONT}`;
-		ctx.fillText(tile.metricText, tx + tileW / 2, ty + tileH - (isTall ? 68 : 44));
+		ctx.fillText(tile.metricText, tx + tileW / 2, bodyTop + bodyH * 0.68);
+
+		// Short plain-language clarifier (e.g., "en poder de compra", "de 19,2% a 6,2%")
+		if (tile.subtext) {
+			ctx.fillStyle = COLORS.gr;
+			const subFont = fitTextSingleLine(ctx, tile.subtext, tileW - 24, isTall ? 19 : 15, 12, "700", SANS_FONT);
+			ctx.font = `700 ${subFont}px ${SANS_FONT}`;
+			ctx.fillText(tile.subtext, tx + tileW / 2, bodyTop + bodyH * 0.87);
+		}
 	});
 
-	cursorY += tileH + (isTall ? 28 : 16);
+	cursorY += tileH + (isTall ? 22 : 12);
 
-	// SECTION 5 & 6: CUTOFF DATE & SOURCES STRIP + SITE URL + CTA FOOTER
-	const remainingH = height - pad - cursorY;
-	const ctaH = isTall ? 118 : 88;
-	const sourcesH = Math.max(70, remainingH - ctaH - (isTall ? 16 : 10));
+	// SECTION 5 & 6: SOURCES STRIP + TRICOLOR SASH + CTA FOOTER
 	const sources = collectSourcesSummary(detail.rounds);
 	const cleanSiteUrl = SITE_CONFIG.siteUrl.replace(/^https?:\/\//, "");
+	const ctaY = height - pad - ctaH;
 
-	// Sources strip
-	drawPosterRect(ctx, stageX, cursorY, stageW, sourcesH, COLORS.cream, COLORS.ink, 0, 3);
+	// Dashed divider above sources
+	ctx.save();
+	ctx.setLineDash([8, 6]);
+	ctx.beginPath();
+	ctx.moveTo(stageX, cursorY);
+	ctx.lineTo(stageX + stageW, cursorY);
+	ctx.lineWidth = 2;
+	ctx.strokeStyle = COLORS.ink;
+	ctx.stroke();
+	ctx.restore();
+
+	const srcBandCenter = cursorY + (ctaY - sashH - cursorY) / 2;
 	ctx.fillStyle = COLORS.ink;
 	ctx.textAlign = "center";
 	ctx.textBaseline = "middle";
 	const sourceLine = `Datos al ${sources.cutoffLabel} · ${sources.institutions}`;
-	const srcSize = fitTextSingleLine(ctx, sourceLine, stageW - 36, isTall ? 26 : 21, 16, "800", SANS_FONT);
+	const srcSize = fitTextSingleLine(ctx, sourceLine, stageW - 24, isTall ? 25 : 20, 15, "800", SANS_FONT);
 	ctx.font = `800 ${srcSize}px ${SANS_FONT}`;
-	ctx.fillText(sourceLine, stageX + stageW / 2, cursorY + sourcesH * 0.36);
+	ctx.fillText(sourceLine, stageX + stageW / 2, srcBandCenter - (isTall ? 16 : 12));
 
 	ctx.fillStyle = COLORS.gr;
 	ctx.font = `700 ${isTall ? 22 : 18}px ${SANS_FONT}`;
-	ctx.fillText(cleanSiteUrl, stageX + stageW / 2, cursorY + sourcesH * 0.72);
+	ctx.fillText(cleanSiteUrl, stageX + stageW / 2, srcBandCenter + (isTall ? 18 : 13));
 
-	// CTA Footer
-	const ctaY = height - pad - ctaH;
+	// Tricolor Sash + CTA Footer
+	drawTricolorSash(ctx, pad + 3, ctaY - sashH, cardW - 6, sashH);
 	ctx.fillStyle = COLORS.ink;
 	ctx.fillRect(pad, ctaY, cardW, ctaH);
 	ctx.fillStyle = COLORS.paper;
 	const ctaText = "¿Tú a quién le das la ronda? Arma tu duelo";
-	const ctaSize = fitTextSingleLine(ctx, ctaText, cardW - 48, isTall ? 34 : 28, 20, "800", DISPLAY_FONT);
+	const ctaSize = fitTextSingleLine(ctx, ctaText, cardW - 48, isTall ? 34 : 26, 20, "800", DISPLAY_FONT);
 	ctx.font = `800 ${ctaSize}px ${DISPLAY_FONT}`;
-	ctx.fillText(ctaText, pad + cardW / 2, ctaY + ctaH / 2);
+	ctx.fillText(ctaText, pad + cardW / 2, ctaY + ctaH / 2 + 1);
 
 	const blob = await new Promise<Blob>((resolve, reject) => {
 		canvas.toBlob((result) => {

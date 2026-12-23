@@ -6,109 +6,113 @@
 	data-share-verdict-panel
 	aria-labelledby="share-verdict-heading"
 >
-	<div class="poster-box-sm !bg-white p-4 sm:p-5">
-		<div class="flex flex-wrap items-start justify-between gap-3 border-b-2 border-dashed border-[var(--ink)] pb-3">
-			<div>
-				<p class="poster-kicker text-[var(--gr)]">Comparte el resultado</p>
-				<h3 id="share-verdict-heading" class="font-display text-2xl text-[var(--ink)] uppercase sm:text-3xl">
-					Mi veredicto
-				</h3>
-				<p class="mt-0.5 font-sans text-sm font-bold text-[var(--gr)]">
-					Descarga la tarjeta lista para WhatsApp, Stories o Instagram y reta a tus amigos con el mismo duelo.
-				</p>
+	<div class="poster-box-sm w-full max-w-full overflow-hidden !bg-white">
+		<div class="grid grid-cols-1 md:grid-cols-[270px_minmax(0,1fr)]">
+			<div class="flex min-w-0 flex-row items-center gap-3 border-b-2 border-[var(--ink)] bg-[var(--paper)]/35 p-3 md:flex-col md:justify-between md:border-r-[3px] md:border-b-0 md:p-4">
+				<div class="w-[96px] shrink-0 md:w-full md:max-w-[230px]">
+					<div class="relative flex h-[168px] items-center justify-center overflow-hidden border-2 border-[var(--ink)] bg-[var(--cream)] p-1.5 shadow-[2px_2px_0_var(--ink)] md:h-[360px] md:p-2 md:shadow-[4px_4px_0_var(--ink)]">
+						<img
+							data-share-preview-img
+							alt="Vista previa de la tarjeta Mi veredicto"
+							class="hidden max-h-full max-w-full border border-[var(--ink)] object-contain md:border-2"
+						/>
+						<p data-share-preview-loading class="absolute inset-0 flex items-center justify-center bg-[var(--cream)]/90 px-1 text-center font-sans text-[10px] font-extrabold text-[var(--ink)] uppercase md:px-3 md:text-xs">
+							Generando...
+						</p>
+					</div>
+				</div>
+
+				<div class="flex min-w-0 flex-1 flex-col gap-2 md:w-full md:max-w-[230px] md:flex-none">
+					<div class="min-w-0 md:hidden">
+						<p class="poster-kicker text-[var(--gr)]">Comparte el resultado</p>
+						<h3 class="font-display text-lg leading-tight text-[var(--ink)] uppercase">Mi veredicto</h3>
+						<p class="mt-0.5 font-sans text-xs leading-snug font-bold text-[var(--gr)]">
+							Elige el formato y comparte o descarga.
+						</p>
+					</div>
+					<div class="grid grid-cols-2 gap-1.5" role="group" aria-label="Formato de tarjeta">
+						<button
+							type="button"
+							data-preview-format="9:16"
+							aria-pressed="true"
+							class="poster-btn poster-btn-primary min-h-[40px] min-w-0 px-2 py-1 font-sans text-xs font-extrabold tracking-wide shadow-[2px_2px_0_var(--red)] md:min-h-[44px]"
+						>
+							9:16 Stories
+						</button>
+						<button
+							type="button"
+							data-preview-format="4:5"
+							aria-pressed="false"
+							class="poster-btn poster-btn-secondary min-h-[40px] min-w-0 px-2 py-1 font-sans text-xs font-extrabold tracking-wide shadow-[2px_2px_0_var(--ink)] md:min-h-[44px]"
+						>
+							4:5 Feed
+						</button>
+					</div>
+				</div>
 			</div>
 
-			<div class="flex flex-wrap items-center gap-2" role="group" aria-label="Formato de vista previa">
-				<button
-					type="button"
-					data-preview-format="9:16"
-					aria-pressed="true"
-					class="poster-btn poster-btn-primary min-h-[44px] px-3 py-2 font-sans text-xs font-extrabold tracking-wider"
-				>
-					Vista 9:16
-				</button>
-				<button
-					type="button"
-					data-preview-format="4:5"
-					aria-pressed="false"
-					class="poster-btn poster-btn-secondary min-h-[44px] px-3 py-2 font-sans text-xs font-extrabold tracking-wider"
-				>
-					Vista 4:5
-				</button>
-			</div>
-		</div>
-
-		<div class="mt-4 grid gap-5 md:grid-cols-[240px_minmax(0,1fr)] md:items-start">
-			<!-- Live Canvas Preview Thumbnail -->
-			<div class="mx-auto w-full max-w-[240px]">
-				<div class="poster-box-sm flex min-h-[260px] items-center justify-center overflow-hidden bg-[var(--paper)] p-2">
-					<img
-						data-share-preview-img
-						alt="Vista previa de la tarjeta Mi veredicto"
-						class="hidden h-auto max-h-[380px] w-full border-2 border-[var(--ink)] object-contain"
-					/>
-					<p data-share-preview-loading class="px-3 text-center font-sans text-xs font-extrabold text-[var(--ink)] uppercase">
-						Generando tarjeta oficial...
+			<div class="flex min-w-0 flex-col justify-between gap-3 p-3 sm:p-5">
+				<div class="hidden border-b-2 border-dashed border-[var(--ink)] pb-3 md:block">
+					<p class="poster-kicker text-[var(--gr)]">Comparte el resultado</p>
+					<h3 id="share-verdict-heading" class="font-display text-2xl leading-tight text-[var(--ink)] uppercase sm:text-3xl">
+						Mi veredicto
+					</h3>
+					<p class="mt-0.5 font-sans text-sm font-bold text-[var(--gr)]">
+						Elige formato 9:16 o 4:5 a la izquierda y descarga la tarjeta lista para compartir o reta a un amigo.
 					</p>
 				</div>
-			</div>
 
-			<!-- Actions -->
-			<div class="flex flex-col gap-3">
-				<div class="grid gap-2.5 sm:grid-cols-2">
-					<button
-						type="button"
-						data-download-format="9:16"
-						class="poster-btn poster-btn-primary min-h-[44px] w-full px-4 py-2.5 font-sans text-sm font-extrabold tracking-wide"
-					>
-						<span aria-hidden="true">⬇</span>
-						<span>Descargar 9:16 (Stories/WhatsApp)</span>
-					</button>
-
-					<button
-						type="button"
-						data-download-format="4:5"
-						class="poster-btn poster-btn-secondary min-h-[44px] w-full px-4 py-2.5 font-sans text-sm font-extrabold tracking-wide"
-					>
-						<span aria-hidden="true">⬇</span>
-						<span>Descargar 4:5 (Feed/Chat)</span>
-					</button>
-				</div>
-
-				<div class="grid gap-2.5 sm:grid-cols-2">
-					<button
-						type="button"
-						data-share-image
-						class="poster-btn min-h-[44px] w-full bg-[var(--paper)] px-4 py-2.5 font-sans text-sm font-extrabold tracking-wide text-[var(--ink)] shadow-[3px_3px_0_var(--ink)] hover:bg-[#ffe170]"
-					>
-						<span aria-hidden="true">📤</span>
-						<span>Compartir imagen</span>
-					</button>
-
+				<div class="grid min-w-0 grid-cols-2 gap-2 sm:gap-2.5">
 					<button
 						type="button"
 						data-challenge-friend
-						class="poster-btn min-h-[44px] w-full bg-[var(--red)] px-4 py-2.5 font-sans text-sm font-extrabold tracking-wide text-white shadow-[3px_3px_0_var(--ink)] hover:bg-[#c81f24]"
+						class="poster-btn min-h-[42px] min-w-0 w-full bg-[var(--red)] px-2 py-2 font-sans text-xs leading-tight font-extrabold tracking-wide text-white shadow-[2px_2px_0_var(--ink)] hover:bg-[#c81f24] sm:min-h-[46px] sm:px-4 sm:py-2.5 sm:text-sm sm:shadow-[3px_3px_0_var(--ink)]"
 					>
 						<span aria-hidden="true">🥊</span>
-						<span>Reta a un amigo</span>
+						<span class="truncate">Retar amigo</span>
+					</button>
+
+					<button
+						type="button"
+						data-share-image
+						class="poster-btn min-h-[42px] min-w-0 w-full bg-[var(--paper)] px-2 py-2 font-sans text-xs leading-tight font-extrabold tracking-wide text-[var(--ink)] shadow-[2px_2px_0_var(--ink)] hover:bg-[#ffe170] sm:min-h-[46px] sm:px-4 sm:py-2.5 sm:text-sm sm:shadow-[3px_3px_0_var(--ink)]"
+					>
+						<span aria-hidden="true">📤</span>
+						<span class="truncate">Compartir</span>
+					</button>
+
+					<button
+						type="button"
+						data-download-active
+						class="poster-btn poster-btn-primary min-h-[42px] min-w-0 w-full px-2 py-2 font-sans text-xs leading-tight font-extrabold tracking-wide shadow-[2px_2px_0_var(--red)] sm:min-h-[46px] sm:px-4 sm:py-2.5 sm:text-sm"
+					>
+						<span aria-hidden="true">⬇</span>
+						<span class="truncate" data-download-label>Descargar 9:16</span>
+					</button>
+
+					<button
+						type="button"
+						data-copy-duel-link
+						aria-label="Copiar enlace exacto de este duelo"
+						class="poster-btn poster-btn-secondary min-h-[42px] min-w-0 w-full px-2 py-2 font-sans text-xs leading-tight font-extrabold tracking-wide shadow-[2px_2px_0_var(--ink)] sm:min-h-[46px] sm:px-4 sm:py-2.5 sm:text-sm"
+					>
+						<svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" class="shrink-0">
+							<rect x="5" y="5" width="9" height="9" stroke="currentColor" stroke-width="1.8" />
+							<path d="M11 5V2.5H2.5V11H5" stroke="currentColor" stroke-width="1.8" />
+						</svg>
+						<span class="truncate" data-copy-label>Copiar enlace</span>
 					</button>
 				</div>
 
-				<!-- Exact Duel URL Display + Accessible Confirmation -->
-				<div class="border-2 border-dashed border-[var(--ink)] bg-[var(--cream)] p-2.5">
-					<p class="font-sans text-[11px] font-extrabold tracking-wider text-[var(--gr)] uppercase">
-						Enlace exacto de este duelo
-					</p>
-					<p class="mt-0.5 truncate font-sans text-xs font-bold text-[var(--ink)]" data-share-url-display></p>
+				<div class="min-w-0">
+					<span class="sr-only" data-share-url-display></span>
+					<p
+						data-share-status
+						role="status"
+						aria-live="polite"
+						class="min-h-[1.25rem] font-sans text-xs font-extrabold text-[var(--ink)] sm:text-sm"
+					></p>
 				</div>
-
-				<p
-					data-share-status
-					role="status"
-					aria-live="polite"
-					class="min-h-[1.25rem] font-sans text-sm font-extrabold text-[var(--ink)]"
-				></p>
 			</div>
 		</div>
 	</div>
@@ -153,6 +157,9 @@
 				btn.setAttribute("aria-pressed", active ? "true" : "false");
 				btn.classList.toggle("poster-btn-primary", active);
 				btn.classList.toggle("poster-btn-secondary", !active);
+			}
+			for (const label of panel!.querySelectorAll<HTMLElement>("[data-download-label]")) {
+				label.textContent = `Descargar ${activeFormat}`;
 			}
 		}
 
@@ -253,6 +260,37 @@
 					statusEl.textContent = "Envío cancelado.";
 					return;
 				}
+				statusEl.textContent = `Copia este enlace manualmente: ${currentDetail.shareUrl}`;
+			}
+		});
+		panel.addEventListener("click", async (event) => {
+			const target = event.target as HTMLElement | null;
+			const downloadActiveBtn = target?.closest<HTMLButtonElement>("[data-download-active]");
+			if (downloadActiveBtn && currentDetail) {
+				statusEl.textContent = `Preparando imagen ${activeFormat}...`;
+				try {
+					const res = await shareOrDownloadCard(currentDetail, activeFormat, "download");
+					statusEl.textContent = `Imagen ${activeFormat} descargada (${res.filename}).`;
+				} catch (err) {
+					statusEl.textContent = "No se pudo descargar la imagen en este dispositivo.";
+					console.error(err);
+				}
+				return;
+			}
+			const copyBtn = target?.closest<HTMLButtonElement>("[data-copy-duel-link]");
+			if (!copyBtn || !currentDetail) return;
+			const labelEl = copyBtn.querySelector<HTMLElement>("[data-copy-label]");
+			const prevLabel = labelEl?.textContent ?? "";
+			try {
+				await navigator.clipboard.writeText(currentDetail.shareUrl);
+				statusEl.textContent = "Enlace exacto del duelo copiado al portapapeles.";
+				if (labelEl) {
+					labelEl.textContent = "¡Copiado!";
+					window.setTimeout(() => {
+						labelEl.textContent = prevLabel;
+					}, 1800);
+				}
+			} catch {
 				statusEl.textContent = `Copia este enlace manualmente: ${currentDetail.shareUrl}`;
 			}
 		});
