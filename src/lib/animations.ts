@@ -28,6 +28,8 @@ export function populateCurtain(
 	}
 }
 
+const POSTER_TILT_DEG = -2;
+
 function getCurtainNodes(curtain: HTMLElement) {
 	return {
 		left: curtain.querySelector<HTMLElement>(".curtain-panel-l")!,
@@ -68,7 +70,7 @@ export function playCurtainClose(curtain: HTMLElement, onDone: () => void): () =
 	gsap.set(n.plates, { opacity: 0, y: 18 });
 	gsap.set(n.crack, { opacity: 0, clipPath: "inset(0 0 100% 0)" });
 	gsap.set(n.vsWrap, { opacity: 0 });
-	gsap.set(n.vsInner, { scale: 3.2, rotation: -4, opacity: 0 });
+	gsap.set(n.vsInner, { scale: 3.2, rotation: POSTER_TILT_DEG, opacity: 0 });
 
 	const tl = gsap.timeline({ onComplete: finish });
 	tl.to(n.left, { x: 0, xPercent: 0, duration: 0.4, ease: "power4.in" }, 0)
@@ -103,7 +105,7 @@ export function playCurtainClose(curtain: HTMLElement, onDone: () => void): () =
 		.set(n.vsWrap, { opacity: 1 }, 0.56)
 		.to(
 			n.vsInner,
-			{ scale: 1, rotation: -4, opacity: 1, duration: 0.48, ease: "back.out(1.9)" },
+			{ scale: 1, rotation: POSTER_TILT_DEG, opacity: 1, duration: 0.48, ease: "back.out(1.9)" },
 			0.56,
 		)
 		// Brief face-off hold before navigating
@@ -148,7 +150,7 @@ export function playCurtainOpen(curtain: HTMLElement, fromHomeCurtain: boolean):
 			gsap.set(n.plates, { opacity: 1, y: 0 });
 			gsap.set(n.crack, { opacity: 1, clipPath: "inset(0 0 0% 0)" });
 			gsap.set(n.vsWrap, { opacity: 1 });
-			gsap.set(n.vsInner, { scale: 1, rotation: -4, opacity: 1 });
+			gsap.set(n.vsInner, { scale: 1, rotation: POSTER_TILT_DEG, opacity: 1 });
 
 			tl.to({}, { duration: 0.16 })
 				.to([n.vsWrap, n.crack], { opacity: 0, duration: 0.18, ease: "power2.out" })
@@ -161,7 +163,7 @@ export function playCurtainOpen(curtain: HTMLElement, fromHomeCurtain: boolean):
 			gsap.set(n.plates, { opacity: 0, y: 18 });
 			gsap.set(n.crack, { opacity: 0, clipPath: "inset(0 0 100% 0)" });
 			gsap.set(n.vsWrap, { opacity: 0 });
-			gsap.set(n.vsInner, { scale: 3.2, rotation: -4, opacity: 0 });
+			gsap.set(n.vsInner, { scale: 3.2, rotation: POSTER_TILT_DEG, opacity: 0 });
 
 			tl.to(n.left, { x: 0, xPercent: 0, duration: 0.38, ease: "power4.in" }, 0)
 				.to(n.right, { x: 0, xPercent: 0, duration: 0.38, ease: "power4.in" }, 0)
@@ -170,7 +172,7 @@ export function playCurtainOpen(curtain: HTMLElement, fromHomeCurtain: boolean):
 				.to(n.avatars, { opacity: 1, scale: 1, y: 0, duration: 0.3, ease: "back.out(1.4)" }, 0.4)
 				.to(n.plates, { opacity: 1, y: 0, duration: 0.22, ease: "power2.out" }, 0.44)
 				.set(n.vsWrap, { opacity: 1 }, 0.5)
-				.to(n.vsInner, { scale: 1, rotation: -4, opacity: 1, duration: 0.45, ease: "back.out(1.9)" }, 0.5)
+				.to(n.vsInner, { scale: 1, rotation: POSTER_TILT_DEG, opacity: 1, duration: 0.45, ease: "back.out(1.9)" }, 0.5)
 				.to({}, { duration: 0.48 })
 				.to([n.vsWrap, n.crack], { opacity: 0, duration: 0.18, ease: "power2.out" })
 				.to(n.left, { x: 0, xPercent: -102, duration: 0.5, ease: "power3.inOut" }, "-=0.06")
@@ -241,7 +243,7 @@ export function animateRoundClash(p: ClashParams): Promise<void> {
 				burstEl.classList.remove("hidden");
 				gsap.set(burstEl, { scale: 0, rotation: -10, opacity: 0 });
 			})
-			.to(burstEl, { scale: 1, rotation: -4, opacity: 1, duration: 0.32, ease: "back.out(2.2)" })
+			.to(burstEl, { scale: 1, rotation: POSTER_TILT_DEG, opacity: 1, duration: 0.32, ease: "back.out(2.2)" })
 			.to(
 				arena,
 				{
@@ -269,7 +271,7 @@ export function animateRoundClash(p: ClashParams): Promise<void> {
 						gsap.fromTo(
 							winStamp,
 							{ scale: 2.2, rotation: -10, opacity: 0 },
-							{ scale: 1, rotation: -4, opacity: 1, duration: 0.36, ease: "back.out(2)" },
+							{ scale: 1, rotation: POSTER_TILT_DEG, opacity: 1, duration: 0.36, ease: "back.out(2)" },
 						);
 					}
 					if (loseStars) {

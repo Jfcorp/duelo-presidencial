@@ -1,0 +1,36 @@
+---
+import Layout from "../layouts/Layout.astro";
+import PosterButton from "../components/ui/PosterButton.astro";
+---
+
+<Layout
+	title="Página no encontrada (404) — Duelo Presidencial"
+	description="La ruta que buscas no existe o cambió de dirección. Vuelve al ring principal para comparar mandatos presidenciales de Colombia."
+	noindex={true}
+>
+	<section
+		class="mx-auto flex w-full max-w-[760px] flex-1 flex-col items-center justify-center px-4 py-12 text-center sm:px-6"
+		aria-labelledby="error-404-title"
+	>
+		<div class="poster-box w-full p-6 sm:p-10">
+			<p class="poster-kicker text-[var(--red-ink)]">ROUND FUERA DE CARTELERA · ERROR 404</p>
+			<h1
+				id="error-404-title"
+				class="poster-title poster-title-shadow mt-2 text-[clamp(44px,9vw,84px)]"
+			>
+				No hay pelea aquí
+			</h1>
+			<p class="mx-auto mt-4 max-w-[44ch] font-sans text-base leading-snug font-bold text-[var(--ink)] sm:text-lg">
+				La dirección que abriste no corresponde a ningún duelo o mandato registrado. Podés volver al ring principal o revisar las fuentes oficiales.
+			</p>
+			<div class="mt-7 flex flex-wrap items-center justify-center gap-3">
+				<PosterButton href="/" variant="primary" size="md">
+					Volver al ring principal
+				</PosterButton>
+				<PosterButton href="/datos/" variant="secondary" size="md">
+					Ver metodología y datos
+				</PosterButton>
+			</div>
+		</div>
+	</section>
+</Layout>

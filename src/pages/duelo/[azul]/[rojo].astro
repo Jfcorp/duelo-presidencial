@@ -5,7 +5,12 @@ import DuelArena from "../../../components/duel/DuelArena.astro";
 import ShareVerdictPanel from "../../../components/duel/ShareVerdictPanel.astro";
 import { SITE_CONFIG } from "../../../config/site";
 import { MANDATES, getMandateBySlug, type MandateSlug } from "../../../data/mandates";
-import { evaluateDuelWithMeta, formatCutoffDate, formatPointsLabel } from "../../../data/duel";
+import {
+	evaluateCanonicalDuel,
+	formatCutoffDate,
+	formatPointsLabel,
+	getDuelLatestCutoffIso,
+} from "../../../data/duel";
 
 export const getStaticPaths: GetStaticPaths = () => {
 	const paths: Array<{ params: { azul: MandateSlug; rojo: MandateSlug } }> = [];
@@ -25,8 +30,8 @@ const rojo = Astro.params.rojo as MandateSlug;
 const blueMandate = getMandateBySlug(azul)!;
 const redMandate = getMandateBySlug(rojo)!;
 
-const { rounds, tally, isProvisional } = evaluateDuelWithMeta(azul, rojo, undefined, "full");
-const cutoffLabel = formatCutoffDate(SITE_CONFIG.dataCutoffIso);
+const { rounds, tally, isProvisional } = evaluateCanonicalDuel(azul, rojo);
+const cutoffLabel = formatCutoffDate(getDuelLatestCutoffIso(rounds, SITE_CONFIG.dataCutoffIso));
 
 const winnerHeadline =
 	tally.winner === "tie"

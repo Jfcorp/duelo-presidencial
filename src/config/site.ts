@@ -11,19 +11,31 @@ const resolvedSiteUrl =
 	(typeof process !== "undefined" ? process.env?.PUBLIC_SITE_URL : undefined) ||
 	"https://duelopresidencial.co";
 
+const resolvedReportEmail =
+	(typeof import.meta !== "undefined" &&
+		(import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env?.PUBLIC_REPORT_EMAIL) ||
+	(typeof process !== "undefined" ? process.env?.PUBLIC_REPORT_EMAIL : undefined) ||
+	"";
+
+const resolvedReportIssueUrl =
+	(typeof import.meta !== "undefined" &&
+		(import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env?.PUBLIC_REPORT_ISSUE_URL) ||
+	(typeof process !== "undefined" ? process.env?.PUBLIC_REPORT_ISSUE_URL : undefined) ||
+	"";
+
 export const SITE_CONFIG = {
 	siteName: "Duelo Presidencial",
 	siteUrl: resolvedSiteUrl.replace(/\/+$/, ""),
-	dataCutoffIso: "2026-08-31",
-	dataCutoffSeal: "Datos al 31 de agosto de 2026",
+	dataCutoffIso: "2026-12-18",
+	dataCutoffSeal: "Datos al 18 de diciembre de 2026",
 	authorName: "Equipo Duelo Presidencial",
 	fundingStatement:
 		"Proyecto editorial independiente y autofinanciado, sin pauta electoral, sin partidos políticos ni financiación estatal.",
 	independenceStatement:
 		"Ningún partido, campaña ni entidad pública participa en la selección, cálculo o redacción de los indicadores.",
 	reportErrorTarget: {
-		email: "correcciones@duelopresidencial.co",
-		issueUrl: "",
+		email: resolvedReportEmail.trim(),
+		issueUrl: resolvedReportIssueUrl.trim(),
 	},
 } as const;
 
@@ -48,12 +60,16 @@ export function buildReportErrorUrl(context?: ReportErrorContext): string {
 	];
 	const body = bodyLines.join("\n");
 
-	if (SITE_CONFIG.reportErrorTarget.issueUrl.trim().length > 0) {
+	if (SITE_CONFIG.reportErrorTarget.issueUrl.length > 0) {
 		const url = new URL(SITE_CONFIG.reportErrorTarget.issueUrl);
 		url.searchParams.set("title", subject);
 		url.searchParams.set("body", body);
 		return url.toString();
 	}
 
-	return `mailto:${SITE_CONFIG.reportErrorTarget.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+	if (SITE_CONFIG.reportErrorTarget.email.length > 0) {
+		return `mailto:${SITE_CONFIG.reportErrorTarget.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+	}
+
+	return "/datos/#reportar-error";
 }

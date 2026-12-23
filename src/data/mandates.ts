@@ -104,7 +104,6 @@ export const MANDATES: MandateSummary[] = [
     silhouetteVariant: "c",
     portraitSrc: "/portraits/uribe.jpg",
     avatarSrc: "/avatars/uribe.png",
-    winAvatarSrc: "/wins-avatars/uribe.png",
     party: "Primero Colombia",
   },
   {
@@ -118,7 +117,6 @@ export const MANDATES: MandateSummary[] = [
     silhouetteVariant: "c",
     portraitSrc: "/portraits/uribe.jpg",
     avatarSrc: "/avatars/uribe.png",
-    winAvatarSrc: "/wins-avatars/uribe.png",
     party: "Primero Colombia",
   },
   {
@@ -171,7 +169,6 @@ export const MANDATES: MandateSummary[] = [
     silhouetteVariant: "c",
     portraitSrc: "/portraits/petro.jpg",
     avatarSrc: "/avatars/petro.png",
-    winAvatarSrc: "/wins-avatars/petro.png",
     party: "Pacto Histórico",
   },
   {

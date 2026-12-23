@@ -1,16 +1,21 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { SITE_CONFIG } from "../config/site.ts";
 import { MANDATES, type MandateSlug } from "./mandates.ts";
 import {
 	IS_DEMO_DATA,
 	INDICATORS,
 	DEFAULT_INDICATOR_IDS,
+	CANONICAL_DUEL_OPTIONS,
 	OFFICIAL_RESULTS,
 	resolveIndicators,
 	getMandateRecord,
 	evaluateRound,
 	evaluateDuel,
 	evaluateDuelWithMeta,
+	evaluateCanonicalDuel,
+	getDatasetLatestCutoffIso,
+	getDuelLatestCutoffIso,
 	getEraNormalizedScore,
 	resolveComparableIndicators,
 	tallyDuel,
@@ -285,6 +290,51 @@ describe("scoring engine", () => {
 		);
 		assert.ok(inflacionScoreBetancur !== null && inflacionScoreBetancur < -30);
 		assert.ok(inflacionScoreDuque !== null && inflacionScoreDuque > 200);
+	});
+
+	it("evaluates canonical duels identically across SSR, OG, and client defaults with autoFillComparable enabled", () => {
+		assert.deepEqual(CANONICAL_DUEL_OPTIONS, {
+			autoFillComparable: true,
+			comparisonMode: "raw",
+		});
+
+		const betancurVsDuque = evaluateCanonicalDuel("betancur-1982", "duque-2018");
+		const clientEquivalent = evaluateDuelWithMeta(
+			"betancur-1982",
+			"duque-2018",
+			undefined,
+			"full",
+			CANONICAL_DUEL_OPTIONS,
+		);
+		assert.deepEqual(betancurVsDuque, clientEquivalent);
+		assert.equal(betancurVsDuque.tally.comparableRounds, 5);
+		assert.equal(betancurVsDuque.autoFilledCount, 1);
+
+		const petroVsEspriella = evaluateCanonicalDuel("petro-2022", "espriella-2026");
+		assert.equal(petroVsEspriella.isProvisional, true);
+		assert.ok(petroVsEspriella.tally.comparableRounds >= 4);
+		assert.ok(petroVsEspriella.autoFilledCount >= 1);
+	});
+
+	it("keeps SITE_CONFIG cutoff synchronized with the dataset and resolves per-duel cutoff dates", () => {
+		const latestDatasetIso = getDatasetLatestCutoffIso();
+		assert.equal(latestDatasetIso, "2026-12-18");
+		assert.equal(SITE_CONFIG.dataCutoffIso, latestDatasetIso);
+
+		const petroVsEspriella = evaluateCanonicalDuel("petro-2022", "espriella-2026");
+		assert.equal(getDuelLatestCutoffIso(petroVsEspriella.rounds), "2026-12-18");
+
+		assert.equal(getDuelLatestCutoffIso([], SITE_CONFIG.dataCutoffIso), SITE_CONFIG.dataCutoffIso);
+	});
+
+	it("does not keep dead /wins-avatars references on mandates", () => {
+		for (const mandate of MANDATES) {
+			assert.equal(
+				mandate.winAvatarSrc,
+				undefined,
+				`Mandate ${mandate.slug} still references unused winAvatarSrc`,
+			);
+		}
 	});
 });
 
