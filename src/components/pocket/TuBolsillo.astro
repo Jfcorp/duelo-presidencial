@@ -531,6 +531,7 @@ const initialAdminCards = ADMIN_INDICATOR_IDS.map((indId) => {
 		type IndicatorDef,
 		type IndicatorId,
 	} from "../../data/duel";
+	import { track } from "../../lib/analytics";
 
 	const root = document.querySelector<HTMLElement>("[data-pocket-root]");
 	if (root) {
@@ -1130,12 +1131,28 @@ const initialAdminCards = ADMIN_INDICATOR_IDS.map((indId) => {
 			render();
 		});
 
+		function trackPocketChange(change: string) {
+			track("pocket_calculation_changed", {
+				change,
+				salary_cop: state.salary,
+				mode: state.mode,
+				mandate_a: state.mandateA,
+				mandate_b: state.mode === "compare" ? state.mandateB : null,
+			});
+		}
+
+		// "change" fires when the user commits the value (blur/enter), not per keystroke
+		salaryInput.addEventListener("change", () => {
+			if (state.salary > 0) trackPocketChange("salary_input");
+		});
+
 		for (const btn of presetBtns) {
 			btn.addEventListener("click", () => {
 				const val = Number(btn.dataset.salaryPreset);
 				if (Number.isFinite(val) && val > 0) {
 					state.salary = val;
 					salaryInput.value = String(val);
+					trackPocketChange("salary_preset");
 					render();
 				}
 			});
@@ -1145,6 +1162,7 @@ const initialAdminCards = ADMIN_INDICATOR_IDS.map((indId) => {
 			btn.addEventListener("click", () => {
 				const mode = btn.dataset.pocketMode === "single" ? "single" : "compare";
 				state.mode = mode;
+				trackPocketChange("mode");
 				render();
 			});
 		}
@@ -1160,6 +1178,7 @@ const initialAdminCards = ADMIN_INDICATOR_IDS.map((indId) => {
 						: (MANDATES.find((m) => m.slug !== val)?.slug ?? state.mandateB);
 					selectB.value = state.mandateB;
 				}
+				trackPocketChange("mandate_a");
 				render();
 			}
 		});
@@ -1175,6 +1194,7 @@ const initialAdminCards = ADMIN_INDICATOR_IDS.map((indId) => {
 						: (MANDATES.find((m) => m.slug !== val)?.slug ?? state.mandateA);
 					selectA.value = state.mandateA;
 				}
+				trackPocketChange("mandate_b");
 				render();
 			}
 		});

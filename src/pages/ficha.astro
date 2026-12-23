@@ -85,6 +85,7 @@ const defaultSlug = "petro-2022";
 
 <script>
 	import { MANDATES, getMandateBySlug, type MandateSlug } from "../data/mandates";
+	import { track } from "../lib/analytics";
 
 	const root = document.querySelector<HTMLElement>("[data-ficha-root]");
 	if (root) {
@@ -120,6 +121,7 @@ const defaultSlug = "petro-2022";
 			const nextSlug = selectEl.value as MandateSlug;
 			if (validSlugs.has(nextSlug)) {
 				feedbackEl.textContent = "";
+				track("ficha_mandate_selected", { mandate: nextSlug });
 				applyMandate(nextSlug);
 			}
 		});
@@ -138,6 +140,7 @@ const defaultSlug = "petro-2022";
 						text: `Mira las cifras oficiales de ${mandate?.name ?? currentSlug} y adivina antes de ver.`,
 						url: shareUrl,
 					});
+					track("ficha_shared", { mandate: currentSlug, method: "native_share" });
 					feedbackEl.textContent = "Ficha compartida.";
 					return;
 				} catch (err) {
@@ -150,6 +153,7 @@ const defaultSlug = "petro-2022";
 
 			try {
 				await navigator.clipboard.writeText(shareUrl);
+				track("ficha_shared", { mandate: currentSlug, method: "copy_link" });
 				feedbackEl.textContent = "Enlace de la ficha copiado al portapapeles.";
 			} catch {
 				feedbackEl.textContent = `Copia este enlace: ${shareUrl}`;

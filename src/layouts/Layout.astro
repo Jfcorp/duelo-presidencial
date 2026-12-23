@@ -4,6 +4,7 @@ import { SITE_CONFIG } from "../config/site";
 import TickerBar from "../components/ui/TickerBar.astro";
 import SiteFooter from "../components/ui/SiteFooter.astro";
 import SourceModal from "../components/ui/SourceModal.astro";
+import PostHog from "../components/posthog.astro";
 
 export interface Props {
 	title?: string;
@@ -92,6 +93,8 @@ const navItems: Array<{ id: Props["activeNav"]; label: string; href: string }> =
 		<meta name="twitter:image:alt" content={ogImageAlt} />
 
 		<script type="application/ld+json" set:html={serializedJsonLd} />
+
+		<PostHog />
 
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

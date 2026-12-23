@@ -126,6 +126,7 @@
 		type ShareCardFormat,
 		type ShareCardVerdictDetail,
 	} from "../../lib/shareCard";
+	import { track } from "../../lib/analytics";
 
 	const panel = document.querySelector<HTMLElement>("[data-share-verdict-panel]");
 	if (panel) {
@@ -142,6 +143,14 @@
 		let activeFormat: ShareCardFormat = "9:16";
 		let previewObjectUrl: string | null = null;
 		let renderToken = 0;
+
+		function duelProps(detail: ShareCardVerdictDetail) {
+			return {
+				blue_mandate: detail.blue.slug,
+				red_mandate: detail.red.slug,
+				winner: detail.tally.winner,
+			};
+		}
 
 		function revokePreviewUrl() {
 			if (previewObjectUrl) {
@@ -233,6 +242,11 @@
 			statusEl.textContent = `Preparando imagen ${activeFormat} para compartir...`;
 			try {
 				const res = await shareOrDownloadCard(currentDetail, activeFormat, "share");
+				track("duel_card_shared", {
+					...duelProps(currentDetail),
+					format: activeFormat,
+					method: res.status === "shared" ? "native_share" : "download_fallback",
+				});
 				statusEl.textContent =
 					res.status === "shared"
 						? `Tarjeta ${activeFormat} compartida.`
@@ -251,6 +265,10 @@
 			if (!currentDetail) return;
 			try {
 				const outcome = await shareOrCopyDuelChallenge(currentDetail);
+				track("duel_challenge_sent", {
+					...duelProps(currentDetail),
+					method: outcome === "shared" ? "native_share" : "copy_link",
+				});
 				statusEl.textContent =
 					outcome === "shared"
 						? "Reto enviado con el enlace exacto del duelo."
@@ -270,6 +288,7 @@
 				statusEl.textContent = `Preparando imagen ${activeFormat}...`;
 				try {
 					const res = await shareOrDownloadCard(currentDetail, activeFormat, "download");
+					track("duel_card_downloaded", { ...duelProps(currentDetail), format: activeFormat });
 					statusEl.textContent = `Imagen ${activeFormat} descargada (${res.filename}).`;
 				} catch (err) {
 					statusEl.textContent = "No se pudo descargar la imagen en este dispositivo.";
@@ -283,6 +302,7 @@
 			const prevLabel = labelEl?.textContent ?? "";
 			try {
 				await navigator.clipboard.writeText(currentDetail.shareUrl);
+				track("duel_link_copied", duelProps(currentDetail));
 				statusEl.textContent = "Enlace exacto del duelo copiado al portapapeles.";
 				if (labelEl) {
 					labelEl.textContent = "¡Copiado!";
