@@ -15,7 +15,7 @@ const { hidden = false } = Astro.props;
 	<!-- Left (Blue Corner) Panel -->
 	<div class="curtain-panel curtain-panel-l">
 		<div class="curtain-rays"><div class="ring-sunburst-blue"></div></div>
-		<img class="curtain-avatar" src="" alt="" data-curtain-avatar="blue" />
+		<img class="curtain-avatar" alt="" decoding="async" data-curtain-avatar="blue" />
 		<div class="curtain-plate poster-box-sm px-3 py-1.5 sm:px-4 sm:py-2">
 			<p class="font-display text-2xl leading-none text-[var(--ink)] sm:text-4xl" data-curtain-name="blue"></p>
 			<p class="mt-0.5 font-sans text-sm font-extrabold text-[var(--ink)] sm:text-lg" data-curtain-period="blue"></p>
@@ -25,7 +25,7 @@ const { hidden = false } = Astro.props;
 	<!-- Right (Red Corner) Panel -->
 	<div class="curtain-panel curtain-panel-r">
 		<div class="curtain-rays"><div class="ring-sunburst-red"></div></div>
-		<img class="curtain-avatar" src="" alt="" data-curtain-avatar="red" />
+		<img class="curtain-avatar" alt="" decoding="async" data-curtain-avatar="red" />
 		<div class="curtain-plate poster-box-sm px-3 py-1.5 sm:px-4 sm:py-2">
 			<p class="font-display text-2xl leading-none text-[var(--ink)] sm:text-4xl" data-curtain-name="red"></p>
 			<p class="mt-0.5 font-sans text-sm font-extrabold text-[var(--ink)] sm:text-lg" data-curtain-period="red"></p>
@@ -35,12 +35,12 @@ const { hidden = false } = Astro.props;
 	<!-- Lightning Crack (exact centerline matching interlocking clip-paths) -->
 	<svg class="curtain-crack" viewBox="0 0 100 100" preserveAspectRatio="none">
 		<path
-			stroke="#0a2a6b"
+			stroke="var(--ink)"
 			stroke-width="10"
 			d="M50 0 L46 14 L53 28 L47 42 L54 56 L47 70 L53 84 L50 100"
 		/>
 		<path
-			stroke="#ffd23f"
+			stroke="var(--paper)"
 			stroke-width="4"
 			d="M50 0 L46 14 L53 28 L47 42 L54 56 L47 70 L53 84 L50 100"
 		/>

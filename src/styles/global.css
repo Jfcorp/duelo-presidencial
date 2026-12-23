@@ -7,8 +7,10 @@
   --color-cream: #fff6d6;
   --color-ink: #0a2a6b;
   --color-red: #e4262c;
+  --color-red-ink: #b0181e;
   --color-blue: #1f4fd8;
   --color-gr: #4b5875;
+  --color-warn-bg: #ffe1b5;
 }
 
 @layer base {
@@ -17,9 +19,23 @@
     --cream: #fff6d6;
     --ink: #0a2a6b;
     --red: #e4262c;
+    --red-ink: #b0181e;
     --blue: #1f4fd8;
     --gr: #4b5875;
+    --warn-bg: #ffe1b5;
     --tilt: -2deg;
+    accent-color: var(--red);
+    scrollbar-color: var(--ink) var(--paper);
+  }
+
+  ::selection {
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  a.underline {
+    text-underline-offset: 3px;
+    text-decoration-thickness: 2px;
   }
 
   html,
@@ -35,6 +51,32 @@
       0 / 14px 14px;
     color: var(--ink);
     font-family: var(--font-sans);
+    line-height: 1.52;
+    letter-spacing: 0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  input,
+  select {
+    font-variant-numeric: tabular-nums;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  [data-datos-root] article p {
+    max-width: 65ch;
+    line-height: 1.56;
+  }
+
+  #contenido-principal {
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+
+  [data-character-select] button,
+  [data-character-select] a {
+    touch-action: manipulation;
   }
 
   :focus-visible {
@@ -133,7 +175,7 @@
   }
 
   .poster-title {
-    @apply font-display leading-[0.88] tracking-tight text-[var(--ink)];
+    @apply font-display leading-[0.96] tracking-[-0.01em] text-balance text-[var(--ink)];
   }
 
   .poster-title-shadow {
@@ -142,7 +184,7 @@
   }
 
   .poster-subtitle {
-    @apply font-sans font-extrabold leading-tight text-[var(--ink)];
+    @apply font-sans font-extrabold leading-[1.25] tracking-[0.04em] text-balance text-[var(--ink)];
   }
 
   .poster-kicker {
@@ -162,15 +204,15 @@
   }
 
   .poster-btn {
-    @apply inline-flex items-center justify-center gap-1.5 border-[3px] border-[var(--ink)] font-display tracking-wide uppercase rounded-none transition-colors cursor-pointer;
+    @apply inline-flex items-center justify-center gap-1.5 border-[3px] border-[var(--ink)] font-display tracking-wide uppercase rounded-none transition-[background-color,color,box-shadow,transform] duration-150 cursor-pointer;
   }
 
   .poster-btn-primary {
-    @apply bg-[var(--ink)] text-[var(--paper)] shadow-[4px_4px_0_var(--red)];
+    @apply bg-[var(--ink)] text-[var(--paper)] shadow-[4px_4px_0_var(--red)] hover:bg-[#0d3484] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0_var(--red)];
   }
 
   .poster-btn-secondary {
-    @apply bg-white text-[var(--ink)] shadow-[3px_3px_0_var(--ink)] hover:bg-[var(--cream)];
+    @apply bg-white text-[var(--ink)] shadow-[3px_3px_0_var(--ink)] hover:bg-[var(--cream)] active:translate-x-[1.5px] active:translate-y-[1.5px] active:shadow-[1.5px_1.5px_0_var(--ink)];
   }
 
   .poster-btn-disabled {
@@ -446,7 +488,15 @@
     width: 100%;
     height: 100%;
     overflow: hidden;
+  }
+
+  .curtain-root:not(.hidden) .curtain-panel {
     will-change: transform;
+  }
+
+  .curtain-root:not(.hidden) .curtain-avatar,
+  .curtain-root:not(.hidden) .curtain-plate {
+    will-change: transform, opacity;
   }
 
   .curtain-panel-l {
@@ -516,7 +566,6 @@
     object-fit: contain;
     object-position: bottom;
     opacity: 0;
-    will-change: transform, opacity;
   }
 
   .curtain-panel-l .curtain-avatar {
@@ -532,7 +581,6 @@
     bottom: 5%;
     z-index: 5;
     opacity: 0;
-    will-change: transform, opacity;
   }
 
   .curtain-panel-l .curtain-plate {

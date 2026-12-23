@@ -88,7 +88,9 @@ Escalas observadas:
 | `--ink` | `#0A2A6B` | Texto principal, bordes, sombras y barra fija |
 | `--red` | `#E4262C` | Esquina roja, rival Petro y acentos de alerta |
 | `--blue` | `#1F4FD8` | Esquina azul, rival Duque y barras azules |
-| `--gr` | `#6B7A99` | Texto secundario y fechas |
+| `--gr` | `#4B5875` | Texto secundario y fechas |
+| `--red-ink` | `#B0181E` | Texto rojo accesible sobre `--cream` y `--paper` (`>= 4.5:1`) |
+| `--warn-bg` | `#FFE1B5` | Fondo de badge de dato parcial / advertencia |
 
 ### Colores adicionales
 
@@ -106,7 +108,7 @@ Escalas observadas:
 - `#E4262C` identifica la esquina roja y transmite energía, conflicto y urgencia.
 - `#1F4FD8` identifica la esquina azul y funciona como contraparte visual directa del rojo.
 - `#FFF6D6` suaviza el contraste del fondo sin abandonar el lenguaje de papel.
-- `#6B7A99` se reserva para texto secundario para que no compita con la tinta principal.
+- `#4B5875` se reserva para texto secundario con contraste WCAG AA sobre `--cream` y `--paper`.
 
 La composición funciona por contrastes altos:
 
@@ -497,8 +499,10 @@ No existe una media query de layout para escritorio. La página conserva el mism
   --ink: #0a2a6b;
   --red: #e4262c;
   --blue: #1f4fd8;
-  --gr: #6b7a99;
-  --tilt: -4deg;
+  --gr: #4b5875;
+  --red-ink: #b0181e;
+  --warn-bg: #ffe1b5;
+  --tilt: -2deg;
 }
 ```
 
@@ -517,7 +521,7 @@ La interfaz no usa bordes redondeados (salvo los círculos sunburst y halos de e
 
 ## 16. Evolución v3 — Character Select, Ring y Animaciones GSAP
 
-- **Inclinación unificada (`--tilt: -4deg`):** todo elemento inclinado (títulos con sombra, emblema `VS`, estallido `¡CHOQUE!`, sello `¡GANA!`) comparte exactamente `var(--tilt)`.
+- **Inclinación unificada (`--tilt: -2deg`):** todo elemento inclinado (títulos con sombra, emblema `VS`, estallido `¡CHOQUE!`, sello `¡GANA!`) comparte exactamente `var(--tilt)`.
 - **Componentes estandarizados (`global.css` + `src/components/ui/`):** `.poster-title`, `.poster-subtitle`, `.poster-kicker`, `.poster-box`, `.poster-box-sm`, `.poster-dashed`, `.poster-pill`, `.poster-badge` y `PosterButton.astro`.
 - **Character Select (`/`):**
   - Ring siempre visible con alturas fijas (cero saltos de layout entre estado vacío y seleccionado) y sin preview en hover.

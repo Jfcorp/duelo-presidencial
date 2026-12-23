@@ -45,7 +45,7 @@ const navItems: Array<{ id: Props["activeNav"]; label: string; href: string }> =
 <html lang="es-CO">
 	<head>
 		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 		<link rel="icon" href="/favicon.ico" />
 		<title>{title}</title>
@@ -86,9 +86,22 @@ const navItems: Array<{ id: Props["activeNav"]; label: string; href: string }> =
 
 		<TickerBar />
 
-		<header class="border-b-[3px] border-[var(--ink)] bg-[var(--cream)] px-3 py-2 sm:px-6">
-			<div class="mx-auto flex w-full max-w-[1100px] flex-wrap items-center justify-between gap-2">
-				<nav aria-label="Navegación principal" class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+		<header class="relative z-40 border-b-[3px] border-[var(--ink)] bg-[var(--cream)]">
+			<div class="mx-auto flex w-full max-w-[1100px] items-center justify-between gap-3 px-3 py-1.5 sm:px-6">
+				<a
+					href="/"
+					class="group inline-flex min-h-[44px] shrink-0 items-center gap-2 pr-2 text-[var(--ink)] transition-colors hover:text-[var(--red)]"
+				>
+					<span class="inline-flex items-center gap-0.5 border-2 border-[var(--ink)] bg-[var(--paper)] px-1.5 py-1 text-[10px] leading-none font-extrabold shadow-[2px_2px_0_var(--ink)]" aria-hidden="true">
+						<span class="text-[var(--blue)]">◆</span>
+						<span class="text-[var(--red)]">▲</span>
+					</span>
+					<span class="font-display text-base tracking-tight uppercase sm:text-lg">
+						Duelo <span class="text-[var(--red-ink)] group-hover:text-[var(--ink)]">Presidencial</span>
+					</span>
+				</a>
+
+				<nav aria-label="Navegación principal" class="hidden items-center gap-1 md:flex">
 					{
 						navItems.map((item) => {
 							const isCurrent = activeNav === item.id;
@@ -97,10 +110,10 @@ const navItems: Array<{ id: Props["activeNav"]; label: string; href: string }> =
 									href={item.href}
 									aria-current={isCurrent ? "page" : undefined}
 									class:list={[
-										"inline-flex min-h-[44px] items-center border-2 border-[var(--ink)] px-2.5 py-1.5 font-sans text-xs font-extrabold tracking-wider uppercase transition-colors sm:px-3 sm:text-sm",
+										"relative inline-flex min-h-[44px] items-center whitespace-nowrap px-3 py-2 font-sans text-sm font-extrabold tracking-wider uppercase transition-colors",
 										isCurrent
-											? "bg-[var(--ink)] text-[var(--paper)] shadow-[2px_2px_0_var(--red)]"
-											: "bg-white text-[var(--ink)] hover:bg-[var(--paper)]",
+											? "bg-[var(--ink)] text-[var(--paper)] shadow-[inset_0_-4px_0_var(--red)]"
+											: "text-[var(--ink)] hover:bg-[var(--paper)]/75",
 									]}
 								>
 									{item.label}
@@ -110,13 +123,117 @@ const navItems: Array<{ id: Props["activeNav"]; label: string; href: string }> =
 					}
 				</nav>
 
-				<span
-					class="poster-badge inline-flex min-h-[36px] items-center bg-[var(--paper)] px-2.5 py-1 text-[11px] font-extrabold text-[var(--ink)]"
-				>
+				<div class="flex items-center gap-2">
+					<span
+						class="poster-badge hidden min-h-[34px] items-center bg-[var(--paper)] px-2.5 py-1 text-[11px] font-extrabold text-[var(--ink)] lg:inline-flex"
+					>
+						{SITE_CONFIG.dataCutoffSeal}
+					</span>
+
+					<button
+						type="button"
+						class="poster-btn poster-btn-secondary inline-flex min-h-[44px] items-center gap-2 px-3 py-1.5 font-sans text-xs font-extrabold tracking-wider md:hidden"
+						aria-expanded="false"
+						aria-controls="mobile-nav-drawer"
+						data-mobile-menu-toggle
+					>
+						<svg
+							width="18"
+							height="18"
+							viewBox="0 0 18 18"
+							fill="none"
+							aria-hidden="true"
+							class="shrink-0"
+							data-menu-icon-open
+						>
+							<path
+								d="M2 4.5h14M2 9h14M2 13.5h14"
+								stroke="currentColor"
+								stroke-width="2.4"
+								stroke-linecap="square"
+							/>
+						</svg>
+						<svg
+							width="18"
+							height="18"
+							viewBox="0 0 18 18"
+							fill="none"
+							aria-hidden="true"
+							class="hidden shrink-0"
+							data-menu-icon-close
+						>
+							<path
+								d="M4 4l10 10M14 4L4 14"
+								stroke="currentColor"
+								stroke-width="2.4"
+								stroke-linecap="square"
+							/>
+						</svg>
+						<span>MENÚ</span>
+					</button>
+				</div>
+			</div>
+
+			<div
+				id="mobile-nav-drawer"
+				hidden
+				class="border-t-[3px] border-[var(--ink)] bg-[var(--paper)] px-3 py-3 md:hidden"
+				data-mobile-menu-drawer
+			>
+				<nav aria-label="Navegación móvil" class="flex flex-col border-2 border-[var(--ink)] bg-[var(--cream)] shadow-[4px_4px_0_var(--ink)]">
+					{
+						navItems.map((item, idx) => {
+							const isCurrent = activeNav === item.id;
+							return (
+								<a
+									href={item.href}
+									aria-current={isCurrent ? "page" : undefined}
+									class:list={[
+										"flex min-h-[44px] items-center justify-between px-4 py-2.5 font-sans text-sm font-extrabold tracking-wider uppercase transition-colors",
+										idx > 0 && "border-t-2 border-[var(--ink)]",
+										isCurrent
+											? "bg-[var(--ink)] text-[var(--paper)]"
+											: "text-[var(--ink)] hover:bg-[var(--paper)]",
+									]}
+								>
+									<span>{item.label}</span>
+									<span aria-hidden="true" class={isCurrent ? "text-[var(--red)]" : "text-[var(--gr)]"}>
+										{isCurrent ? "◆" : "→"}
+									</span>
+								</a>
+							);
+						})
+					}
+				</nav>
+				<p class="mt-2.5 text-center font-sans text-xs font-extrabold tracking-wider text-[var(--ink)] uppercase">
 					{SITE_CONFIG.dataCutoffSeal}
-				</span>
+				</p>
 			</div>
 		</header>
+
+		<script>
+			const toggleBtn = document.querySelector<HTMLButtonElement>("[data-mobile-menu-toggle]");
+			const drawer = document.querySelector<HTMLElement>("[data-mobile-menu-drawer]");
+			const openIcon = toggleBtn?.querySelector<SVGElement>("[data-menu-icon-open]");
+			const closeIcon = toggleBtn?.querySelector<SVGElement>("[data-menu-icon-close]");
+			if (toggleBtn && drawer) {
+				const setOpen = (open: boolean) => {
+					drawer.hidden = !open;
+					toggleBtn.setAttribute("aria-expanded", String(open));
+					openIcon?.classList.toggle("hidden", open);
+					closeIcon?.classList.toggle("hidden", !open);
+				};
+				toggleBtn.addEventListener("click", () => {
+					setOpen(drawer.hidden);
+				});
+				document.addEventListener("keydown", (e) => {
+					if (e.key === "Escape" && !drawer.hidden) {
+						setOpen(false);
+						toggleBtn.focus();
+					}
+				});
+			}
+		</script>
 
 		<main id="contenido-principal" class="flex-1">
 			<slot />
