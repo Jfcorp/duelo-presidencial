@@ -97,16 +97,16 @@ const chips = Array.from({ length: 6 }, (_, i) => i);
       <div class="relative z-20 border-t-2 border-dashed border-[var(--ink)] bg-[var(--cream)] px-2.5 py-2.5 sm:px-3">
         <div class="grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap sm:items-center sm:justify-center sm:gap-2">
           <span class="hidden font-sans text-xs font-extrabold tracking-wider text-[var(--gr)] uppercase sm:inline">Reglas del combate:</span>
-          <button type="button" data-autofill-toggle aria-pressed="false" class="poster-btn poster-btn-secondary min-h-[44px] flex-col gap-0.5 px-1.5 py-1.5 font-sans text-[11px] leading-tight font-extrabold uppercase sm:flex-row sm:gap-1.5 sm:px-2.5 sm:text-xs">
-            <span aria-hidden="true">⇄</span><span>Completar</span>
+          <button type="button" data-autofill-toggle aria-pressed="false" title="Reemplaza rondas sin dato por otros indicadores con dato oficial" class="poster-btn poster-btn-secondary min-h-[44px] flex-col gap-0.5 px-1.5 py-1.5 font-sans text-[11px] leading-tight font-extrabold uppercase sm:flex-row sm:gap-1.5 sm:px-2.5 sm:text-xs">
+            <span aria-hidden="true">⇄</span><span>Sin vacíos</span>
             <span class="poster-badge bg-[var(--cream)] px-1 py-0.5 text-[9px] text-[var(--ink)] sm:px-1.5 sm:text-[10px]" data-autofill-pill>OFF</span>
           </button>
-          <button type="button" data-era-toggle aria-pressed="false" class="poster-btn poster-btn-secondary min-h-[44px] flex-col gap-0.5 px-1.5 py-1.5 font-sans text-[11px] leading-tight font-extrabold uppercase sm:flex-row sm:gap-1.5 sm:px-2.5 sm:text-xs">
-            <span aria-hidden="true">⚖</span><span>Su época</span>
+          <button type="button" data-era-toggle aria-pressed="false" title="Compara cada gobierno frente al contexto de su década" class="poster-btn poster-btn-secondary min-h-[44px] flex-col gap-0.5 px-1.5 py-1.5 font-sans text-[11px] leading-tight font-extrabold uppercase sm:flex-row sm:gap-1.5 sm:px-2.5 sm:text-xs">
+            <span aria-hidden="true">⚖</span><span>Según su época</span>
             <span class="poster-badge bg-[var(--cream)] px-1 py-0.5 text-[9px] text-[var(--ink)] sm:px-1.5 sm:text-[10px]" data-era-pill>OFF</span>
           </button>
-          <button type="button" data-window-toggle aria-pressed="false" class="poster-btn poster-btn-secondary min-h-[44px] flex-col gap-0.5 px-1.5 py-1.5 font-sans text-[11px] leading-tight font-extrabold uppercase sm:flex-row sm:gap-1.5 sm:px-2.5 sm:text-xs">
-            <span data-window-icon aria-hidden="true">◷</span><span>Mismo tiempo</span>
+          <button type="button" data-window-toggle aria-pressed="false" title="Compara solo los primeros ~133 días de cada gobierno" class="poster-btn poster-btn-secondary min-h-[44px] flex-col gap-0.5 px-1.5 py-1.5 font-sans text-[11px] leading-tight font-extrabold uppercase sm:flex-row sm:gap-1.5 sm:px-2.5 sm:text-xs">
+            <span data-window-icon aria-hidden="true">◷</span><span>Primeros 133 días</span>
             <span class="poster-badge bg-[var(--cream)] px-1 py-0.5 text-[9px] text-[var(--ink)] sm:px-1.5 sm:text-[10px]" data-window-pill>OFF</span>
           </button>
         </div>
@@ -528,13 +528,13 @@ const chips = Array.from({ length: 6 }, (_, i) => i);
 							<div class="pr-2.5">
 								<p class="font-sans text-[11px] font-extrabold tracking-wide text-[var(--blue)] uppercase">◆ ${escapeHtml(blue!.shortName)}</p>
 								<p class="mt-1 font-display text-xl leading-none tabular-nums text-[var(--ink)]">${escapeHtml(bText)}</p>
-								<p class="mt-1 font-sans text-[11px] font-semibold text-[var(--gr)]">${escapeHtml(bStatus.shortLabel)}</p>
+								${r.blueRecord.status !== "verified" ? `<p class="mt-1 font-sans text-[11px] font-semibold text-[var(--gr)]">${escapeHtml(r.blueRecord.status === "provisional" ? "En curso" : r.blueRecord.status === "methodology-break" ? "Serie unida" : "Sin dato")}</p>` : ""}
 							</div>
 
 							<div class="pl-2.5">
 								<p class="font-sans text-[11px] font-extrabold tracking-wide text-[var(--red-ink)] uppercase">▲ ${escapeHtml(red!.shortName)}</p>
 								<p class="mt-1 font-display text-xl leading-none tabular-nums text-[var(--ink)]">${escapeHtml(rText)}</p>
-								<p class="mt-1 font-sans text-[11px] font-semibold text-[var(--gr)]">${escapeHtml(rStatus.shortLabel)}</p>
+								${r.redRecord.status !== "verified" ? `<p class="mt-1 font-sans text-[11px] font-semibold text-[var(--gr)]">${escapeHtml(r.redRecord.status === "provisional" ? "En curso" : r.redRecord.status === "methodology-break" ? "Serie unida" : "Sin dato")}</p>` : ""}
 							</div>
 						</div>
 

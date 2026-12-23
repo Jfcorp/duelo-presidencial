@@ -134,7 +134,7 @@ const initialCards = DEFAULT_INDICATOR_IDS.map((indId) => {
 		</div>
 
 		<p class="mt-3 font-sans text-xs font-extrabold text-[var(--gr)]" data-guess-score aria-live="polite">
-			6 indicadores principales: adivina si cada cifra mejoró o empeoró antes de verla, o pulsa «Ver todas las cifras».
+			Adivina si cada cifra mejoró o empeoró, o toca «Ver todas las cifras» para destapar todo.
 		</p>
 	</div>
 
@@ -154,9 +154,21 @@ const initialCards = DEFAULT_INDICATOR_IDS.map((indId) => {
 					          <h3 class="font-display text-lg text-[var(--ink)] uppercase">{ind.title}</h3>
 					          <p class="font-sans text-xs font-bold text-[var(--gr)]">{ind.question}</p>
 					        </div>
-					        <span class:list={["poster-badge shrink-0", badgeClasses(rec.status)]}>
-					          {meta.label}
-					        </span>
+					        {rec.status === "provisional" && (
+					          <span class="poster-badge shrink-0 bg-[var(--paper)] text-[var(--ink)]" title="Gobierno actual: cifra parcial al último corte oficial">
+					            ⏳ En curso
+					          </span>
+					        )}
+					        {rec.status === "methodology-break" && (
+					          <span class="poster-badge shrink-0 bg-[var(--warn-bg)] text-[var(--ink)]" title="Combina dos series oficiales por cambio de metodología">
+					            ⇄ Serie unida
+					          </span>
+					        )}
+					        {rec.status === "unavailable" && (
+					          <span class="poster-badge shrink-0 bg-[var(--gr)] text-white">
+					            Sin dato
+					          </span>
+					        )}
 					      </div>
 
 					      {!isUnavailable && (
@@ -422,7 +434,15 @@ const initialCards = DEFAULT_INDICATOR_IDS.map((indId) => {
 									<h3 class="font-display text-lg text-[var(--ink)] uppercase">${escapeHtml(ind.title)}</h3>
 									<p class="font-sans text-xs font-bold text-[var(--gr)]">${escapeHtml(ind.question)}</p>
 								</div>
-								<span class="poster-badge shrink-0 ${badgeClasses(rec.status)}">${escapeHtml(meta.label)}</span>
+								${
+									rec.status === "provisional"
+										? `<span class="poster-badge shrink-0 bg-[var(--paper)] text-[var(--ink)]" title="Gobierno actual: cifra parcial al último corte oficial">⏳ En curso</span>`
+										: rec.status === "methodology-break"
+											? `<span class="poster-badge shrink-0 bg-[var(--warn-bg)] text-[var(--ink)]" title="Combina dos series oficiales por cambio de metodología">⇄ Serie unida</span>`
+											: rec.status === "unavailable"
+												? `<span class="poster-badge shrink-0 bg-[var(--gr)] text-white">Sin dato</span>`
+												: ""
+								}
 							</div>
 
 							${

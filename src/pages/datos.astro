@@ -22,25 +22,25 @@ const statusLegend: Array<{
 		status: "verified",
 		badgeCls: "bg-[var(--ink)] text-white",
 		description:
-			"Cifra oficial consolidada de cierre institucional, con metodología homogénea entre inicio y final del periodo.",
+			"Cifra oficial cerrada de principio a fin del gobierno, medida siempre con la misma regla.",
 	},
 	{
 		status: "provisional",
 		badgeCls: "bg-[var(--paper)] text-[var(--ink)]",
 		description:
-			"Gobierno en curso o corte parcial (por ejemplo, los primeros ~130 días desde el 7 de agosto de 2026) sujeto a consolidación posterior.",
+			"Gobierno en curso o corte parcial (por ejemplo, los primeros ~133 días desde el 7 de agosto de 2026) que todavía puede cambiar al cierre del periodo.",
 	},
 	{
 		status: "methodology-break",
 		badgeCls: "bg-[var(--warn-bg)] text-[var(--ink)]",
 		description:
-			"Serie oficial empalmada o con corte calendario distinto (por ejemplo, transición ECH→GEIH 2006, cambio a TRM en 1991 o IPC diciembre–diciembre).",
+			"Une dos series oficiales cuando la entidad cambió la forma de medir (por ejemplo, transición ECH→GEIH en 2006, cambio a TRM en 1991 o corte diciembre–diciembre).",
 	},
 	{
 		status: "unavailable",
 		badgeCls: "bg-[var(--gr)] text-white",
 		description:
-			"No existe serie oficial comparable ni corte equivalente. El proyecto nunca inventa, extrapola ni prorratea cifras faltantes.",
+			"No existe registro oficial comparable para ese periodo. Nunca inventamos, estimamos ni rellenamos datos faltantes.",
 	},
 ];
 
