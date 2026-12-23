@@ -32,7 +32,7 @@ const statusLegend: Array<{
 	},
 	{
 		status: "methodology-break",
-		badgeCls: "bg-[#ffe1b5] text-[var(--ink)]",
+		badgeCls: "bg-[var(--warn-bg)] text-[var(--ink)]",
 		description:
 			"Serie oficial empalmada o con corte calendario distinto (por ejemplo, transición ECH→GEIH 2006, cambio a TRM en 1991 o IPC diciembre–diciembre).",
 	},
@@ -74,10 +74,14 @@ for (const mandate of MANDATES) {
 	}
 }
 
-const institutionGroups = Array.from(byInstitution.entries()).map(([institution, map]) => ({
-	institution,
-	items: Array.from(map.values()),
-}));
+const institutionGroups = Array.from(byInstitution.entries())
+	.map(([institution, map]) => ({
+		institution,
+		items: Array.from(map.values()).sort((a, b) =>
+			a.indicatorTitle.localeCompare(b.indicatorTitle, "es-CO"),
+		),
+	}))
+	.sort((a, b) => a.institution.localeCompare(b.institution, "es-CO"));
 ---
 
 <Layout
@@ -91,19 +95,44 @@ const institutionGroups = Array.from(byInstitution.entries()).map(([institution,
 		aria-labelledby="datos-title"
 		data-datos-root
 	>
-		<header class="mb-6 text-center sm:mb-8">
-			<span class="poster-badge inline-flex min-h-[36px] items-center bg-[var(--ink)] px-3 py-1 text-xs text-[var(--paper)]">
+		<header class="mb-7 text-center">
+			<p class="inline-flex items-center gap-1.5 border-2 border-[var(--ink)] bg-[var(--cream)] px-3 py-1 font-sans text-xs font-extrabold tracking-[0.12em] text-[var(--ink)] uppercase shadow-[2px_2px_0_var(--ink)]">
 				{SITE_CONFIG.dataCutoffSeal}
-			</span>
-			<h1
-				id="datos-title"
-				class="poster-title poster-title-shadow mx-auto mt-3 block text-[clamp(34px,7vw,66px)]"
-			>
-				¿De dónde salen los datos?
-			</h1>
-			<p class="poster-subtitle mt-3 text-[clamp(18px,2.8vw,24px)]">
+			</p>
+			<div class="mt-2.5">
+				<h1
+					id="datos-title"
+					class="poster-title poster-title-shadow inline-block text-[clamp(36px,7vw,66px)]"
+				>
+					¿De dónde salen los datos?
+				</h1>
+			</div>
+			<p class="poster-subtitle mx-auto mt-2.5 max-w-[50ch] text-balance text-[clamp(18px,2.5vw,23px)]">
 				Cifras verificables de entidades oficiales colombianas, sin proyecciones ni estimaciones propias.
 			</p>
+			<nav
+				aria-label="Ir a sección de metodología"
+				class="mt-4 flex flex-wrap items-center justify-center gap-2"
+			>
+				<a
+					href="#status-legend-heading"
+					class="poster-btn poster-btn-secondary min-h-[44px] px-3 py-1.5 font-sans text-xs font-extrabold"
+				>
+					Etiquetas de estado ↓
+				</a>
+				<a
+					href="#methodology-heading"
+					class="poster-btn poster-btn-secondary min-h-[44px] px-3 py-1.5 font-sans text-xs font-extrabold"
+				>
+					Empalmes y reglas ↓
+				</a>
+				<a
+					href="#directory-heading"
+					class="poster-btn poster-btn-secondary min-h-[44px] px-3 py-1.5 font-sans text-xs font-extrabold"
+				>
+					Directorio oficial ↓
+				</a>
+			</nav>
 		</header>
 
 		<!-- Editorial Independence & Report Error CTA -->
@@ -127,19 +156,19 @@ const institutionGroups = Array.from(byInstitution.entries()).map(([institution,
 				</div>
 
 				<div class="flex flex-col gap-2.5 sm:flex-row md:flex-col">
-					<a
-						href={reportHref}
-						class="poster-btn poster-btn-primary min-h-[44px] px-4 py-2 font-sans text-xs font-extrabold sm:text-sm"
-					>
-						Reportar un error
-					</a>
 					<button
 						type="button"
 						data-open-report-dialog
+						class="poster-btn poster-btn-primary min-h-[44px] px-4 py-2 font-sans text-xs font-extrabold sm:text-sm"
+					>
+						Reportar un error (formulario)
+					</button>
+					<a
+						href={reportHref}
 						class="poster-btn poster-btn-secondary min-h-[44px] px-4 py-2 font-sans text-xs font-extrabold sm:text-sm"
 					>
-						Formulario guiado de corrección
-					</button>
+						Envío directo ↗
+					</a>
 				</div>
 			</div>
 		</section>
@@ -245,6 +274,7 @@ const institutionGroups = Array.from(byInstitution.entries()).map(([institution,
 											href={item.sourceUrl}
 											target="_blank"
 											rel="noopener noreferrer"
+											aria-label={`Ir a fuente de ${item.indicatorTitle} en ${group.institution} (se abre en una pestaña nueva)`}
 											class="poster-btn poster-btn-secondary min-h-[44px] shrink-0 px-3 py-1.5 font-sans text-xs font-extrabold"
 										>
 											Ir a fuente ↗
@@ -395,11 +425,6 @@ const institutionGroups = Array.from(byInstitution.entries()).map(([institution,
 			const note = noteEl.value.trim();
 			if (!note) {
 				mailtoEl.href = baseUrl;
-				return;
-			}
-			if (baseUrl.startsWith("mailto:")) {
-				const extra = encodeURIComponent(`\nDetalle:\n${note}\n`);
-				mailtoEl.href = `${baseUrl}${extra}`;
 				return;
 			}
 			try {

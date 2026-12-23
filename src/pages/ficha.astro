@@ -18,15 +18,19 @@ const defaultSlug = "petro-2022";
 		aria-labelledby="ficha-title"
 		data-ficha-root
 	>
-		<header class="mb-6 text-center sm:mb-8">
-			<p class="poster-kicker text-[var(--gr)]">RADIOGRAFÍA DE UN SOLO MANDATO</p>
-			<h1
-				id="ficha-title"
-				class="poster-title poster-title-shadow mx-auto mt-1 inline-block text-[clamp(36px,7.5vw,68px)]"
-			>
-				Ficha de gobierno
-			</h1>
-			<p class="poster-subtitle mt-3 text-[clamp(18px,2.8vw,24px)]">
+		<header class="mb-7 text-center">
+			<p class="inline-flex items-center gap-1.5 border-2 border-[var(--ink)] bg-[var(--cream)] px-3 py-1 font-sans text-xs font-extrabold tracking-[0.12em] text-[var(--ink)] uppercase shadow-[2px_2px_0_var(--ink)]">
+				RADIOGRAFÍA DE UN SOLO MANDATO
+			</p>
+			<div class="mt-2.5">
+				<h1
+					id="ficha-title"
+					class="poster-title poster-title-shadow inline-block text-[clamp(38px,7.5vw,68px)]"
+				>
+					Ficha de gobierno
+				</h1>
+			</div>
+			<p class="poster-subtitle mx-auto mt-2.5 max-w-[48ch] text-balance text-[clamp(18px,2.5vw,23px)]">
 				Recibió vs entregó, año por año y con los choques externos de su periodo.
 			</p>
 		</header>
@@ -136,7 +140,10 @@ const defaultSlug = "petro-2022";
 					});
 					feedbackEl.textContent = "Ficha compartida.";
 					return;
-				} catch {
+				} catch (err) {
+					if ((err as { name?: string })?.name === "AbortError") {
+						return;
+					}
 					// Fallback to clipboard
 				}
 			}
@@ -148,8 +155,5 @@ const defaultSlug = "petro-2022";
 				feedbackEl.textContent = `Copia este enlace: ${shareUrl}`;
 			}
 		});
-
-		// Ensure URL reflects restored or default slug cleanly
-		history.replaceState(null, "", buildFichaUrl(currentSlug));
 	}
 </script>

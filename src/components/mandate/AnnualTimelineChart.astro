@@ -25,7 +25,7 @@ function badgeClasses(status: DataStatus): string {
 		case "provisional":
 			return "bg-[var(--paper)] text-[var(--ink)]";
 		case "methodology-break":
-			return "bg-[#ffe1b5] text-[var(--ink)]";
+			return "bg-[var(--warn-bg)] text-[var(--ink)]";
 		case "unavailable":
 			return "bg-[var(--gr)] text-white";
 	}
@@ -33,228 +33,222 @@ function badgeClasses(status: DataStatus): string {
 ---
 
 <section
-	class="poster-box mt-6 p-4 sm:p-6"
-	aria-labelledby="timeline-heading"
-	data-annual-chart-root
-	data-initial-slug={mandate.slug}
+  class="poster-box mt-6 p-4 sm:p-6"
+  aria-labelledby="timeline-heading"
+  data-annual-chart-root
+  data-initial-slug={mandate.slug}
 >
-	<div class="flex flex-wrap items-start justify-between gap-3 border-b-2 border-dashed border-[var(--ink)] pb-4">
-		<div>
-			<p class="poster-kicker text-[var(--gr)]">EVOLUCIÓN ANUAL DEL MANDATO</p>
-			<h2 id="timeline-heading" class="mt-0.5 font-display text-2xl text-[var(--ink)] uppercase sm:text-3xl">
-				Línea por año de gobierno (Años 1 a 4)
-			</h2>
-			<p class="mt-1 font-sans text-sm font-bold text-[var(--gr)]" data-chart-subtitle>
-				{mandate.name} ({mandate.period}) — Explora cada año y los choques globales externos.
-			</p>
-		</div>
+  <div class="-mx-4 -mt-4 flex flex-wrap items-start justify-between gap-3 border-b-2 border-[var(--ink)] bg-[var(--paper)]/28 p-4 sm:-mx-6 sm:-mt-6 sm:px-6 sm:py-5">
+      <div>
+        <p class="poster-kicker text-[var(--ink)]">EVOLUCIÓN ANUAL DEL MANDATO</p>
+        <h2 id="timeline-heading" class="mt-0.5 font-display text-2xl text-[var(--ink)] uppercase sm:text-3xl">
+          Línea por año de gobierno (Años 1 a 4)
+        </h2>
+        <p class="mt-1 font-sans text-sm font-bold text-[var(--gr)]" data-chart-subtitle>
+          {mandate.name} ({mandate.period}) — Explora cada año y los choques globales externos.
+        </p>
+      </div>
+      <button
+        type="button"
+        data-chart-source
+        class="poster-btn poster-btn-secondary min-h-[44px] min-w-[44px] px-3 py-1.5 font-sans text-xs font-extrabold sm:text-sm"
+      >
+        Fuente de la serie
+      </button>
+    </div>
 
-		<button
-			type="button"
-			data-chart-source
-			class="poster-btn poster-btn-secondary min-h-[44px] min-w-[44px] px-3 py-1.5 font-sans text-xs font-extrabold sm:text-sm"
-		>
-			Fuente de la serie
-		</button>
-	</div>
+    <div
+      class="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6"
+      role="tablist"
+      aria-label="Indicador de la línea anual"
+    >
+      {
+        SERIES_INDICATOR_IDS.map((indId) => {
+          const def = INDICATORS.find((i) => i.id === indId);
+          const active = indId === initialInd;
+          return (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={active ? "true" : "false"}
+              data-series-tab={indId}
+              class:list={[
+                "poster-pill min-h-[44px] cursor-pointer justify-center px-2.5 py-2 text-center transition-colors",
+                active
+                  ? "!border-[var(--ink)] !bg-[var(--ink)] !text-[var(--paper)]"
+                  : "!bg-white !text-[var(--ink)] hover:!bg-[var(--paper)]",
+              ]}
+            >
+              {def?.title ?? indId}
+            </button>
+          );
+        })
+      }
+    </div>
 
-	<!-- Indicator Tabs -->
-	<div
-		class="mt-4 flex flex-wrap gap-2"
-		role="tablist"
-		aria-label="Indicador de la línea anual"
-	>
-		{
-			SERIES_INDICATOR_IDS.map((indId) => {
-				const def = INDICATORS.find((i) => i.id === indId);
-				const active = indId === initialInd;
-				return (
-					<button
-						type="button"
-						role="tab"
-						aria-selected={active ? "true" : "false"}
-						data-series-tab={indId}
-						class:list={[
-							"poster-pill min-h-[44px] cursor-pointer px-3 py-2 transition-colors",
-							active
-								? "!border-[var(--ink)] !bg-[var(--ink)] !text-[var(--paper)]"
-								: "!bg-white !text-[var(--ink)] hover:!bg-[var(--paper)]",
-						]}
-					>
-						{def?.title ?? indId}
-					</button>
-				);
-			})
-		}
-	</div>
+    <div class="mt-4 border-2 border-[var(--ink)] bg-white p-3 sm:p-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <label
+          for="annual-year-slider"
+          class="font-display text-base text-[var(--ink)] uppercase sm:text-lg"
+        >
+          Año seleccionado: <span data-year-readout>{entry.yearLabels[0]}</span>
+        </label>
+        <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Control de año por botón">
+          <button
+            type="button"
+            data-year-prev
+            aria-label="Año anterior"
+            class="poster-btn poster-btn-secondary min-h-[44px] min-w-[44px] px-3 py-1 font-display text-lg"
+          >
+            −
+          </button>
+          {
+            [1, 2, 3, 4].map((yr) => (
+              <button
+                type="button"
+                data-year-btn={yr}
+                aria-pressed={yr === 1 ? "true" : "false"}
+                class:list={[
+                  "poster-btn min-h-[44px] min-w-[44px] px-2.5 py-1 font-sans text-xs font-extrabold",
+                  yr === 1 ? "poster-btn-primary" : "poster-btn-secondary",
+                ]}
+              >
+                Año {yr}
+              </button>
+            ))
+          }
+          <button
+            type="button"
+            data-year-next
+            aria-label="Año siguiente"
+            class="poster-btn poster-btn-secondary min-h-[44px] min-w-[44px] px-3 py-1 font-display text-lg"
+          >
+            +
+          </button>
+        </div>
+      </div>
+      <div class="mt-3">
+        <input
+          id="annual-year-slider"
+          type="range"
+          min="1"
+          max="4"
+          step="1"
+          value="1"
+          data-year-slider
+          class="h-6 w-full cursor-pointer accent-[var(--ink)]"
+        />
+      </div>
+    </div>
 
-	<!-- Year 1-4 Slider + WCAG 2.5.7 Single-Pointer Stepper & Direct Year Buttons -->
-	<div class="mt-4 border-2 border-[var(--ink)] bg-white p-3 sm:p-4">
-		<div class="flex flex-wrap items-center justify-between gap-3">
-			<label
-				for="annual-year-slider"
-				class="font-display text-base text-[var(--ink)] uppercase sm:text-lg"
-			>
-				Año seleccionado: <span data-year-readout>{entry.yearLabels[0]}</span>
-			</label>
+    <div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+      <div class="border-2 border-[var(--ink)] bg-white p-3 sm:p-4">
+        <div class="-mx-3 -mt-3 mb-3 flex flex-wrap items-center justify-between gap-2 border-b-2 border-[var(--ink)] bg-[var(--cream)] px-3.5 py-2.5 sm:-mx-4 sm:-mt-4 sm:mb-3.5 sm:px-4">
+          <span class="font-display text-base text-[var(--ink)] uppercase" data-chart-series-title>
+            Inflación (%)
+          </span>
+          <span
+            class:list={["poster-badge", badgeClasses(entry.status)]}
+            data-chart-status-badge
+          >
+            {getDataStatusMeta(entry.status).label}
+          </span>
+        </div>
+        <div data-chart-svg-wrap class="w-full overflow-hidden">
+          <svg
+            viewBox="0 0 600 220"
+            class="h-auto w-full"
+            role="img"
+            aria-label="Gráfica anual años 1 a 4"
+            data-chart-svg
+          >
+            <rect x="0" y="0" width="600" height="220" fill="var(--cream)" />
+          </svg>
+        </div>
+        <p class="mt-2.5 border-t border-dashed border-[var(--ink)] pt-2 font-sans text-xs font-bold text-[var(--gr)]" data-chart-methodology>
+          {entry.methodologyNote ?? `Corte oficial: ${formatCutoffDate(entry.cutoffDate)}`}
+        </p>
+      </div>
 
-			<div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Control de año por botón">
-				<button
-					type="button"
-					data-year-prev
-					aria-label="Año anterior"
-					class="poster-btn poster-btn-secondary min-h-[44px] min-w-[44px] px-3 py-1 font-display text-lg"
-				>
-					−
-				</button>
-				{
-					[1, 2, 3, 4].map((yr) => (
-						<button
-							type="button"
-							data-year-btn={yr}
-							aria-pressed={yr === 1 ? "true" : "false"}
-							class:list={[
-								"poster-btn min-h-[44px] min-w-[44px] px-2.5 py-1 font-sans text-xs font-extrabold",
-								yr === 1 ? "poster-btn-primary" : "poster-btn-secondary",
-							]}
-						>
-							Año {yr}
-						</button>
-					))
-				}
-				<button
-					type="button"
-					data-year-next
-					aria-label="Año siguiente"
-					class="poster-btn poster-btn-secondary min-h-[44px] min-w-[44px] px-3 py-1 font-display text-lg"
-				>
-					+
-				</button>
-			</div>
-		</div>
+      <div class="flex flex-col gap-3">
+        <div class="border-[3px] border-[var(--ink)] bg-[var(--paper)] p-4 tabular-nums shadow-[4px_4px_0_var(--ink)]" data-active-year-card>
+          <div class="flex items-center justify-between gap-2">
+            <p class="poster-kicker text-[var(--ink)]" data-active-year-indicator>Inflación</p>
+            <span class="poster-badge bg-[var(--ink)] text-[var(--paper)]" data-active-year-label>{entry.yearLabels[0]}</span>
+          </div>
+          <p class="mt-2 font-display text-3xl leading-none text-[var(--ink)] sm:text-4xl" data-active-year-value>
+            {entry.values[0] !== null ? `${entry.values[0]}${entry.unit}` : "Sin dato comparable"}
+          </p>
+          <p class="mt-1.5 font-sans text-sm leading-snug font-extrabold text-[var(--ink)]" data-active-year-explain>
+            {entry.values[0] !== null ? `El costo de vida subió ${entry.values[0]}% ese año.` : "Sin cifra oficial comparable para este año."}
+          </p>
+          <p class="mt-2 border-t border-dashed border-[var(--ink)]/45 pt-1.5 font-sans text-xs font-bold text-[var(--ink)]/85" data-active-year-source>
+            {entry.institution} · Corte {formatCutoffDate(entry.cutoffDate)}
+          </p>
+        </div>
+        <div class="grid grid-cols-2 gap-2 tabular-nums" data-year-cards-grid>
+          {
+            entry.values.map((val, idx) => (
+              <div class="border-2 border-[var(--ink)] bg-white p-2.5">
+                <p class="font-sans text-[11px] font-extrabold text-[var(--gr)] uppercase">
+                  {entry.yearLabels[idx]}
+                </p>
+                <p class="mt-0.5 font-display text-lg leading-tight text-[var(--ink)]">
+                  {val === null ? "Sin dato" : `${val.toLocaleString("es-CO", { maximumFractionDigits: 2 })}${entry.unit}`}
+                </p>
+                <p class="mt-0.5 font-sans text-[11px] font-bold text-[var(--gr)]">
+                  {val === null ? "Sin cifra oficial" : idx === 0 ? "Inflación · Año base" : "Inflación anual"}
+                </p>
+              </div>
+            ))
+          }
+        </div>
+      </div>
+    </div>
 
-		<div class="mt-3">
-			<input
-				id="annual-year-slider"
-				type="range"
-				min="1"
-				max="4"
-				step="1"
-				value="1"
-				data-year-slider
-				class="h-6 w-full cursor-pointer accent-[var(--ink)]"
-			/>
-		</div>
-	</div>
-
-	<!-- Chart + Active Year Detail -->
-	<div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-		<div class="border-2 border-[var(--ink)] bg-white p-3 sm:p-4">
-			<div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-				<span class="font-display text-base text-[var(--ink)] uppercase" data-chart-series-title>
-					Inflación (%)
-				</span>
-				<span
-					class:list={["poster-badge", badgeClasses(entry.status)]}
-					data-chart-status-badge
-				>
-					{getDataStatusMeta(entry.status).label}
-				</span>
-			</div>
-
-			<div data-chart-svg-wrap class="w-full overflow-hidden">
-				<svg
-					viewBox="0 0 600 220"
-					class="h-auto w-full"
-					role="img"
-					aria-label="Gráfica anual años 1 a 4"
-					data-chart-svg
-				>
-					<rect x="0" y="0" width="600" height="220" fill="#fff6d6" />
-				</svg>
-			</div>
-
-			<p
-				class="mt-2 font-sans text-xs font-bold text-[var(--gr)]"
-				data-chart-methodology
-			>
-				{entry.methodologyNote ?? `Corte oficial: ${formatCutoffDate(entry.cutoffDate)}`}
-			</p>
-		</div>
-
-		<!-- Active Year Card + Year Grid -->
-		<div class="flex flex-col gap-3">
-			<div class="border-[3px] border-[var(--ink)] bg-[var(--paper)] p-4" data-active-year-card>
-				<p class="poster-kicker text-[var(--ink)]" data-active-year-label>{entry.yearLabels[0]}</p>
-				<p class="mt-1 font-display text-3xl text-[var(--ink)] sm:text-4xl" data-active-year-value>
-					{entry.values[0] !== null ? `${entry.values[0]}${entry.unit}` : "Sin dato comparable"}
-				</p>
-				<p class="mt-1 font-sans text-xs font-extrabold text-[var(--ink)]" data-active-year-source>
-					{entry.institution} · Corte {formatCutoffDate(entry.cutoffDate)}
-				</p>
-			</div>
-
-			<div class="grid grid-cols-2 gap-2" data-year-cards-grid>
-				{
-					entry.values.map((val, idx) => (
-						<div class="border-2 border-[var(--ink)] bg-white p-2.5">
-							<p class="font-sans text-[11px] font-extrabold text-[var(--gr)] uppercase">
-								{entry.yearLabels[idx]}
-							</p>
-							<p class="mt-0.5 font-display text-lg text-[var(--ink)]">
-								{val === null ? "Sin dato comparable" : `${val}${entry.unit}`}
-							</p>
-						</div>
-					))
-				}
-			</div>
-		</div>
-	</div>
-
-	<!-- Context Icons: External Shocks -->
-	<div class="mt-5 border-t-2 border-dashed border-[var(--ink)] pt-4" data-shocks-panel>
-		<div class="flex flex-wrap items-center justify-between gap-2">
-			<h3 class="font-display text-lg text-[var(--ink)] uppercase sm:text-xl">
-				Íconos de contexto (choques externos)
-			</h3>
-			<span class="font-sans text-xs font-bold text-[var(--gr)]">
-				Eventos globales o climáticos que afectaron cifras más allá del gobierno de turno
-			</span>
-		</div>
-
-		<div class="mt-3 space-y-2" data-shocks-list>
-			{
-				shocks.length === 0 ? (
-					<p class="border-2 border-dashed border-[var(--ink)] bg-white p-3 font-sans text-sm font-bold text-[var(--gr)]">
-						No hay choques externos globales etiquetados para este mandato en la serie.
-					</p>
-				) : (
-					shocks.map((shock) => (
-						<article class="flex items-start gap-3 border-2 border-[var(--ink)] bg-white p-3">
-							<span
-								class="inline-flex h-10 w-10 shrink-0 items-center justify-center border-2 border-[var(--ink)] bg-[var(--paper)] text-xl"
-								aria-hidden="true"
-							>
-								{shock.icon}
-							</span>
-							<div class="min-w-0 flex-1">
-								<div class="flex flex-wrap items-center gap-2">
-									<h4 class="font-display text-base text-[var(--ink)] uppercase">{shock.title}</h4>
-									<span class="poster-badge bg-[var(--cream)] text-[var(--ink)]">
-										Año {shock.yearIndexByMandate[mandate.slug] ?? shock.periodLabel}
-									</span>
-								</div>
-								<p class="mt-1 font-sans text-sm leading-snug font-bold text-[var(--ink)]">
-									{shock.summary}
-								</p>
-							</div>
-						</article>
-					))
-				)
-			}
-		</div>
-	</div>
-</section>
+    <div class="mt-5 border-t-2 border-dashed border-[var(--ink)] pt-4" data-shocks-panel>
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 class="font-display text-lg text-[var(--ink)] uppercase sm:text-xl">
+          Íconos de contexto (choques externos)
+        </h3>
+        <span class="font-sans text-xs font-bold text-[var(--gr)]">
+          Eventos globales o climáticos que afectaron cifras más allá del gobierno de turno
+        </span>
+      </div>
+      <div class="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2" data-shocks-list>
+        {
+          shocks.length === 0 ? (
+            <p class="col-span-full border-2 border-dashed border-[var(--ink)] bg-white p-3 font-sans text-sm font-bold text-[var(--gr)]">
+              No hay choques externos globales etiquetados para este mandato en la serie.
+            </p>
+          ) : (
+            shocks.map((shock) => (
+              <article class="flex items-start gap-3 border-2 border-[var(--ink)] bg-white p-3.5 shadow-[3px_3px_0_var(--ink)]">
+                <span
+                  class="inline-flex h-10 w-10 shrink-0 items-center justify-center border-2 border-[var(--ink)] bg-[var(--paper)] text-xl"
+                  aria-hidden="true"
+                >
+                  {shock.icon}
+                </span>
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h4 class="font-display text-base leading-tight text-[var(--ink)] uppercase">{shock.title}</h4>
+                    <span class="poster-badge shrink-0 bg-[var(--warn-bg)] text-[var(--ink)]">
+                      Año {shock.yearIndexByMandate[mandate.slug] ?? shock.periodLabel}
+                    </span>
+                  </div>
+                  <p class="mt-1.5 font-sans text-sm leading-snug font-bold text-[var(--ink)]">
+                    {shock.summary}
+                  </p>
+                </div>
+              </article>
+            ))
+          )
+        }
+      </div>
+    </div>
+  </section>
 
 <script>
 	import { MANDATES, getMandateBySlug, type MandateSlug } from "../../data/mandates";
@@ -329,7 +323,7 @@ function badgeClasses(status: DataStatus): string {
 				case "provisional":
 					return "bg-[var(--paper)] text-[var(--ink)]";
 				case "methodology-break":
-					return "bg-[#ffe1b5] text-[var(--ink)]";
+					return "bg-[var(--warn-bg)] text-[var(--ink)]";
 				case "unavailable":
 					return "bg-[var(--gr)] text-white";
 			}
@@ -341,6 +335,57 @@ function badgeClasses(status: DataStatus): string {
 			if (unit === "COP") return `$${formatted}`;
 			if (unit === "pts") return `${val > 0 ? "+" : ""}${formatted} pts`;
 			return `${formatted}%`;
+		}
+
+		function buildShortYearSubtext(
+			indicatorId: SeriesIndicatorId,
+			val: number | null,
+			baseVal: number | null,
+			idx: number,
+			unit: string,
+		): string {
+			if (val === null) return "Sin cifra oficial";
+			const shortLabel: Record<SeriesIndicatorId, string> = {
+				inflacion: "Costo de vida",
+				desempleo: "Sin empleo",
+				pib: "Crecimiento PIB",
+				dolar: "Precio dólar",
+				salario_minimo: "Salario mínimo real",
+				tasa_politica: "Tasa BanRep",
+			};
+			if (idx === 0 || baseVal === null) {
+				return `${shortLabel[indicatorId]} · inicio`;
+			}
+			const diff = val - baseVal;
+			if (Math.abs(diff) < 0.05) return "Igual al Año 1";
+			const fmtDiff = Math.abs(diff).toLocaleString("es-CO", { maximumFractionDigits: unit === "COP" ? 0 : 1 });
+			if (unit === "COP") {
+				return `${diff > 0 ? "Subió" : "Bajó"} $${fmtDiff} vs Año 1`;
+			}
+			return `${diff > 0 ? "Subió" : "Bajó"} ${fmtDiff} pts vs Año 1`;
+		}
+
+		function buildPlainYearExplanation(indicatorId: SeriesIndicatorId, val: number | null): string {
+			if (val === null) return "Sin cifra oficial comparable para este año.";
+			const fmt = Math.abs(val).toLocaleString("es-CO", { maximumFractionDigits: 2 });
+			switch (indicatorId) {
+				case "inflacion":
+					return `El costo de vida subió ${fmt}% en ese año.`;
+				case "desempleo":
+					return `${fmt}% de las personas buscando empleo no tenía trabajo.`;
+				case "pib":
+					return val >= 0
+						? `La economía colombiana creció ${fmt}% ese año.`
+						: `La economía colombiana cayó ${fmt}% ese año.`;
+				case "dolar":
+					return `El dólar cerró alrededor de $${Math.abs(val).toLocaleString("es-CO", { maximumFractionDigits: 0 })} COP.`;
+				case "salario_minimo":
+					return val >= 0
+						? `El salario mínimo ganó ${fmt}% en poder de compra frente a la inflación.`
+						: `El salario mínimo perdió ${fmt}% en poder de compra frente a la inflación.`;
+				case "tasa_politica":
+					return `La tasa de interés del Banco de la República estuvo en ${fmt}%.`;
+			}
 		}
 
 		function renderSvgChart() {
@@ -382,14 +427,14 @@ function badgeClasses(status: DataStatus): string {
 				const v2 = entry.values[i + 1];
 				if (v1 !== null && v2 !== null) {
 					segments.push(
-						`<line x1="${xs[i]}" y1="${yFor(v1).toFixed(1)}" x2="${xs[i + 1]}" y2="${yFor(v2).toFixed(1)}" stroke="#1f4fd8" stroke-width="4" />`,
+						`<line x1="${xs[i]}" y1="${yFor(v1).toFixed(1)}" x2="${xs[i + 1]}" y2="${yFor(v2).toFixed(1)}" stroke="var(--blue)" stroke-width="4" />`,
 					);
 				}
 			}
 
 			const baselineZero =
 				minV < 0 && maxV > 0
-					? `<line x1="${padX - 18}" y1="${yFor(0).toFixed(1)}" x2="${width - padX + 18}" y2="${yFor(0).toFixed(1)}" stroke="#4b5875" stroke-width="1.5" stroke-dasharray="4 4" />`
+					? `<line x1="${padX - 18}" y1="${yFor(0).toFixed(1)}" x2="${width - padX + 18}" y2="${yFor(0).toFixed(1)}" stroke="var(--gr)" stroke-width="1.5" stroke-dasharray="4 4" />`
 					: "";
 
 			const pointsMarkup = entry.values
@@ -405,9 +450,9 @@ function badgeClasses(status: DataStatus): string {
 						const midY = padTop + plotH * 0.55;
 						return `
 							${shockBadge}
-							<rect x="${x - 38}" y="${midY - 12}" width="76" height="24" fill="#ffffff" stroke="#4b5875" stroke-width="2" stroke-dasharray="4 2" />
-							<text x="${x}" y="${midY + 4}" text-anchor="middle" font-family="Barlow Condensed, Arial, sans-serif" font-size="11" font-weight="800" fill="#4b5875">SIN DATO</text>
-							<text x="${x}" y="${height - 14}" text-anchor="middle" font-family="Barlow Condensed, Arial, sans-serif" font-size="13" font-weight="800" fill="${isSelected ? "#e4262c" : "#0a2a6b"}">AÑO ${idx + 1}</text>
+							<rect x="${x - 38}" y="${midY - 12}" width="76" height="24" fill="#ffffff" stroke="var(--gr)" stroke-width="2" stroke-dasharray="4 2" />
+							<text x="${x}" y="${midY + 4}" text-anchor="middle" font-family="Barlow Condensed, Arial, sans-serif" font-size="11" font-weight="800" fill="var(--gr)">SIN DATO</text>
+							<text x="${x}" y="${height - 14}" text-anchor="middle" font-family="Barlow Condensed, Arial, sans-serif" font-size="13" font-weight="800" fill="${isSelected ? "var(--red-ink)" : "var(--ink)"}">AÑO ${idx + 1}</text>
 						`;
 					}
 
@@ -416,17 +461,17 @@ function badgeClasses(status: DataStatus): string {
 					const labelY = Math.max(padTop + 12, y - 14);
 					return `
 						${shockBadge}
-						<circle cx="${x}" cy="${y.toFixed(1)}" r="${isSelected ? 9 : 6}" fill="${isSelected ? "#e4262c" : "#0a2a6b"}" stroke="#ffd23f" stroke-width="3" />
-						<text x="${x}" y="${labelY.toFixed(1)}" text-anchor="middle" font-family="Barlow Condensed, Arial, sans-serif" font-size="14" font-weight="800" fill="#0a2a6b">${escapeHtml(labelText)}</text>
-						<text x="${x}" y="${height - 14}" text-anchor="middle" font-family="Barlow Condensed, Arial, sans-serif" font-size="13" font-weight="800" fill="${isSelected ? "#e4262c" : "#0a2a6b"}">AÑO ${idx + 1}</text>
+						<circle cx="${x}" cy="${y.toFixed(1)}" r="${isSelected ? 9 : 6}" fill="${isSelected ? "var(--red)" : "var(--ink)"}" stroke="var(--paper)" stroke-width="3" />
+						<text x="${x}" y="${labelY.toFixed(1)}" text-anchor="middle" font-family="Barlow Condensed, Arial, sans-serif" font-size="14" font-weight="800" fill="var(--ink)">${escapeHtml(labelText)}</text>
+						<text x="${x}" y="${height - 14}" text-anchor="middle" font-family="Barlow Condensed, Arial, sans-serif" font-size="13" font-weight="800" fill="${isSelected ? "var(--red-ink)" : "var(--ink)"}">AÑO ${idx + 1}</text>
 					`;
 				})
 				.join("");
 
 			svgWrapEl.innerHTML = `
 				<svg viewBox="0 0 ${width} ${height}" class="h-auto w-full" role="img" aria-label="Evolución anual ${escapeHtml(entry.indicatorId)} años 1 a 4">
-					<rect x="0" y="0" width="${width}" height="${height}" fill="#fff6d6" stroke="#0a2a6b" stroke-width="2" />
-					<rect x="${selX - 44}" y="4" width="88" height="${height - 8}" fill="#ffd23f" fill-opacity="0.48" />
+					<rect x="0" y="0" width="${width}" height="${height}" fill="var(--cream)" stroke="var(--ink)" stroke-width="2" />
+					<rect x="${selX - 44}" y="4" width="88" height="${height - 8}" fill="var(--paper)" fill-opacity="0.48" />
 					${baselineZero}
 					${segments.join("")}
 					${pointsMarkup}
@@ -472,16 +517,35 @@ function badgeClasses(status: DataStatus): string {
 			nextBtn.disabled = state.selectedYear >= 4;
 
 			const activeVal = entry.values[idx];
-			activeLabelEl.textContent = entry.yearLabels[idx];
-			activeValueEl.textContent = formatSeriesVal(activeVal, entry.unit);
-			activeSourceEl.textContent = `${entry.institution} · Corte ${formatCutoffDate(entry.cutoffDate)}`;
+			const plainExplain = buildPlainYearExplanation(state.indicatorId, activeVal);
+			const activeTextVal = formatSeriesVal(activeVal, entry.unit);
+			const activeSourceText = `${entry.institution} · Corte ${formatCutoffDate(entry.cutoffDate)}`;
+			const indTitle = INDICATORS.find((i) => i.id === state.indicatorId)?.title ?? state.indicatorId;
+
+			for (const el of root.querySelectorAll<HTMLElement>("[data-active-year-label]")) {
+				el.textContent = entry.yearLabels[idx];
+			}
+			for (const el of root.querySelectorAll<HTMLElement>("[data-active-year-value]")) {
+				el.textContent = activeTextVal;
+			}
+			for (const el of root.querySelectorAll<HTMLElement>("[data-active-year-source]")) {
+				el.textContent = activeSourceText;
+			}
+			for (const el of root.querySelectorAll<HTMLElement>("[data-active-year-indicator]")) {
+				el.textContent = indTitle;
+			}
+			for (const el of root.querySelectorAll<HTMLElement>("[data-active-year-explain]")) {
+				el.textContent = plainExplain;
+			}
 
 			methodologyEl.textContent =
 				entry.methodologyNote ?? `Corte oficial: ${formatCutoffDate(entry.cutoffDate)}`;
 
+			const baseVal = entry.values[0];
 			yearCardsGridEl.innerHTML = entry.values
 				.map((val, i) => {
 					const active = i + 1 === state.selectedYear;
+					const subtext = buildShortYearSubtext(state.indicatorId, val, baseVal, i, entry.unit);
 					return `
 						<button
 							type="button"
@@ -491,8 +555,11 @@ function badgeClasses(status: DataStatus): string {
 							<p class="font-sans text-[11px] font-extrabold text-[var(--gr)] uppercase">
 								${escapeHtml(entry.yearLabels[i])}
 							</p>
-							<p class="mt-0.5 font-display text-lg text-[var(--ink)]">
-								${escapeHtml(formatSeriesVal(val, entry.unit))}
+							<p class="mt-0.5 font-display text-lg leading-tight text-[var(--ink)]">
+								${escapeHtml(val === null ? "Sin dato" : formatSeriesVal(val, entry.unit))}
+							</p>
+							<p class="mt-0.5 font-sans text-[11px] leading-snug font-bold text-[var(--ink)]/75">
+								${escapeHtml(subtext)}
 							</p>
 						</button>
 					`;
@@ -501,24 +568,24 @@ function badgeClasses(status: DataStatus): string {
 
 			shocksListEl.innerHTML =
 				shocks.length === 0
-					? `<p class="border-2 border-dashed border-[var(--ink)] bg-white p-3 font-sans text-sm font-bold text-[var(--gr)]">No hay choques externos globales etiquetados para este mandato en la serie.</p>`
+					? `<p class="col-span-full border-2 border-dashed border-[var(--ink)] bg-white p-3 font-sans text-sm font-bold text-[var(--gr)]">No hay choques externos globales etiquetados para este mandato en la serie.</p>`
 					: shocks
 							.map((shock) => {
 								const shockYear = shock.yearIndexByMandate[state.slug];
 								const highlight = shockYear === state.selectedYear;
 								return `
-									<article class="flex items-start gap-3 border-2 border-[var(--ink)] p-3 ${highlight ? "bg-[var(--paper)]" : "bg-white"}">
-										<span class="inline-flex h-10 w-10 shrink-0 items-center justify-center border-2 border-[var(--ink)] bg-[var(--cream)] text-xl" aria-hidden="true">
+									<article class="flex items-start gap-3 border-2 border-[var(--ink)] p-3.5 shadow-[3px_3px_0_var(--ink)] ${highlight ? "bg-[var(--paper)]" : "bg-white"}">
+										<span class="inline-flex h-10 w-10 shrink-0 items-center justify-center border-2 border-[var(--ink)] ${highlight ? "bg-[var(--cream)]" : "bg-[var(--paper)]"} text-xl" aria-hidden="true">
 											${escapeHtml(shock.icon)}
 										</span>
 										<div class="min-w-0 flex-1">
-											<div class="flex flex-wrap items-center gap-2">
-												<h4 class="font-display text-base text-[var(--ink)] uppercase">${escapeHtml(shock.title)}</h4>
-												<span class="poster-badge bg-[var(--cream)] text-[var(--ink)]">
+											<div class="flex flex-wrap items-center justify-between gap-2">
+												<h4 class="font-display text-base leading-tight text-[var(--ink)] uppercase">${escapeHtml(shock.title)}</h4>
+												<span class="poster-badge shrink-0 ${highlight ? "bg-[var(--cream)]" : "bg-[var(--warn-bg)]"} text-[var(--ink)]">
 													Año ${escapeHtml(String(shockYear ?? shock.periodLabel))}
 												</span>
 											</div>
-											<p class="mt-1 font-sans text-sm leading-snug font-bold text-[var(--ink)]">
+											<p class="mt-1.5 font-sans text-sm leading-snug font-bold text-[var(--ink)]">
 												${escapeHtml(shock.summary)}
 											</p>
 										</div>

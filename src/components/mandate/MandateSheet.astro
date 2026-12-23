@@ -45,7 +45,7 @@ function badgeClasses(status: DataStatus): string {
 		case "provisional":
 			return "bg-[var(--paper)] text-[var(--ink)]";
 		case "methodology-break":
-			return "bg-[#ffe1b5] text-[var(--ink)]";
+			return "bg-[var(--warn-bg)] text-[var(--ink)]";
 		case "unavailable":
 			return "bg-[var(--gr)] text-white";
 	}
@@ -123,98 +123,117 @@ const initialCards = DEFAULT_INDICATOR_IDS.map((indId) => {
 				>
 					Volver a adivinar
 				</button>
+				<a
+					href="/"
+					data-sheet-duel-link
+					class="poster-btn poster-btn-secondary min-h-[44px] px-3 py-2 font-sans text-xs font-extrabold sm:text-sm"
+				>
+					Armar duelo →
+				</a>
 			</div>
 		</div>
 
 		<p class="mt-3 font-sans text-xs font-extrabold text-[var(--gr)]" data-guess-score aria-live="polite">
-			Adivina si cada indicador mejoró o empeoró antes de ver la cifra oficial, o pulsa «Ver todas las cifras».
+			6 indicadores principales: adivina si cada cifra mejoró o empeoró antes de verla, o pulsa «Ver todas las cifras».
 		</p>
 	</div>
 
 	<!-- 6 Key Indicators ("recibió → entregó" + "Adivina antes de ver") -->
 	<div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3" data-sheet-cards>
 		{
-			initialCards.map(({ ind, rec, meta }) => (
-				<article
-					class="poster-box-sm flex flex-col justify-between !bg-white p-4"
-					data-sheet-card={ind.id}
-				>
-					<div>
-						<div class="flex items-start justify-between gap-2 border-b-2 border-dashed border-[var(--ink)] pb-2">
-							<div class="min-w-0">
-								<h3 class="font-display text-lg text-[var(--ink)] uppercase">{ind.title}</h3>
-								<p class="font-sans text-xs font-bold text-[var(--gr)]">{ind.question}</p>
-							</div>
-							<span class:list={["poster-badge shrink-0", badgeClasses(rec.status)]}>
-								{meta.label}
-							</span>
-						</div>
+			initialCards.map(({ ind, rec, meta }) => {
+				const isUnavailable = rec.status === "unavailable" || rec.value === null;
+				return (
+					<article
+					  class="poster-box-sm flex flex-col justify-between !bg-white p-4"
+					  data-sheet-card={ind.id}
+					>
+					  <div>
+					    <div class="-mx-4 -mt-4 flex items-start justify-between gap-2 border-b-2 border-[var(--ink)] bg-[var(--paper)]/28 px-4 py-3">
+					        <div class="min-w-0">
+					          <h3 class="font-display text-lg text-[var(--ink)] uppercase">{ind.title}</h3>
+					          <p class="font-sans text-xs font-bold text-[var(--gr)]">{ind.question}</p>
+					        </div>
+					        <span class:list={["poster-badge shrink-0", badgeClasses(rec.status)]}>
+					          {meta.label}
+					        </span>
+					      </div>
 
-						<!-- Masked Prompt -->
-						<div class="mt-3 space-y-3" data-card-mask={ind.id}>
-							<p class="font-sans text-sm font-extrabold text-[var(--ink)]">
-								Adivina antes de ver: ¿Mejoró o empeoró?
-							</p>
-							<div class="grid grid-cols-2 gap-2">
-								<button
-									type="button"
-									data-guess-btn="improved"
-									data-guess-ind={ind.id}
-									class="poster-btn poster-btn-secondary min-h-[44px] px-2 py-2 font-sans text-xs font-extrabold"
-								>
-									↑ Mejoró
-								</button>
-								<button
-									type="button"
-									data-guess-btn="worsened"
-									data-guess-ind={ind.id}
-									class="poster-btn poster-btn-secondary min-h-[44px] px-2 py-2 font-sans text-xs font-extrabold"
-								>
-									↓ Empeoró
-								</button>
-							</div>
-						</div>
+					      {!isUnavailable && (
+					        <div class="mt-3 space-y-2.5 border-2 border-dashed border-[var(--ink)] bg-[var(--cream)] p-3" data-card-mask={ind.id}>
+					          <p class="font-sans text-xs font-extrabold tracking-wide text-[var(--ink)] uppercase">
+					            Adivina antes de ver: ¿Mejoró o empeoró?
+					          </p>
+					          <div class="grid grid-cols-2 gap-2">
+					            <button
+					              type="button"
+					              data-guess-btn="improved"
+					              data-guess-ind={ind.id}
+					              aria-label={`Mejoró: ${ind.title}`}
+					              class="poster-btn poster-btn-secondary min-h-[44px] px-2 py-2 font-sans text-xs font-extrabold !text-[var(--blue)]"
+					            >
+					              ↑ Mejoró
+					            </button>
+					            <button
+					              type="button"
+					              data-guess-btn="worsened"
+					              data-guess-ind={ind.id}
+					              aria-label={`Empeoró: ${ind.title}`}
+					              class="poster-btn poster-btn-secondary min-h-[44px] px-2 py-2 font-sans text-xs font-extrabold !text-[var(--red-ink)]"
+					            >
+					              ↓ Empeoró
+					            </button>
+					          </div>
+					        </div>
+					      )}
 
-						<!-- Revealed Result -->
-						<div class="mt-3 hidden space-y-2.5" data-card-reveal={ind.id}>
-							<p class="font-sans text-xs font-extrabold" data-guess-feedback={ind.id}></p>
-							<p class="font-display text-2xl leading-none text-[var(--ink)]">
-								{formatPlainDelta(rec.value, ind, rec.status)}
-							</p>
-							<div class="grid grid-cols-2 gap-2 border-2 border-[var(--ink)] bg-[var(--cream)] p-2.5">
-								<div>
-									<p class="font-sans text-[11px] font-extrabold text-[var(--gr)] uppercase">Recibió</p>
-									<p class="font-display text-base text-[var(--ink)]">
-										{formatPointValue(ind.id, rec.startValue)}
-									</p>
-								</div>
-								<div>
-									<p class="font-sans text-[11px] font-extrabold text-[var(--gr)] uppercase">Entregó</p>
-									<p class="font-display text-base text-[var(--ink)]">
-										{formatPointValue(ind.id, rec.endValue)}
-									</p>
-								</div>
-							</div>
-							<p class="font-sans text-xs leading-snug font-bold text-[var(--ink)]">
-								{rec.explanation}
-							</p>
-							<p class="font-sans text-[11px] font-extrabold text-[var(--gr)]">
-								{rec.institution} · Corte {formatCutoffDate(rec.cutoffDate)}
-							</p>
-						</div>
-					</div>
+					      <div
+					        class:list={[
+					          "mt-3 space-y-2.5",
+					          !isUnavailable && "hidden",
+					        ]}
+					        data-card-reveal={ind.id}
+					      >
+					        <p class="font-sans text-xs font-extrabold" data-guess-feedback={ind.id}></p>
+					        <p class="font-display text-2xl leading-none tabular-nums text-[var(--ink)]">
+					          {formatPlainDelta(rec.value, ind, rec.status)}
+					        </p>
+					        <div class="grid grid-cols-2 gap-2 border-2 border-[var(--ink)] bg-[var(--cream)] p-2.5 tabular-nums">
+					          <div>
+					            <p class="font-sans text-[11px] font-extrabold text-[var(--gr)] uppercase">Recibió</p>
+					            <p class="font-display text-base text-[var(--ink)]">
+					              {formatPointValue(ind.id, rec.startValue)}
+					            </p>
+					          </div>
+					          <div>
+					            <p class="font-sans text-[11px] font-extrabold text-[var(--gr)] uppercase">Entregó</p>
+					            <p class="font-display text-base text-[var(--ink)]">
+					              {formatPointValue(ind.id, rec.endValue)}
+					            </p>
+					          </div>
+					        </div>
+					        <p class="font-sans text-xs leading-snug font-bold text-[var(--ink)]">
+					          {rec.explanation}
+					        </p>
+					        <p class="font-sans text-[11px] font-extrabold text-[var(--gr)]">
+					          {rec.institution} · Corte {formatCutoffDate(rec.cutoffDate)}
+					        </p>
+					      </div>
+					    </div>
 
-					<div class="mt-3 border-t border-dashed border-[var(--ink)] pt-2.5">
-						<button
-							type="button"
-							data-sheet-source={ind.id}
-							class="poster-btn poster-btn-secondary min-h-[44px] w-full px-3 py-1.5 font-sans text-xs font-extrabold"
-						>
-							Fuente
-						</button>
-					</div>
-				</article>
-			))
+					    <div class="mt-3 border-t border-dashed border-[var(--ink)] pt-2.5">
+					      <button
+					        type="button"
+					        data-sheet-source={ind.id}
+					        aria-label={`Fuente de ${ind.title}`}
+					        class="poster-btn poster-btn-secondary min-h-[44px] w-full px-3 py-1.5 font-sans text-xs font-extrabold"
+					      >
+					        Fuente
+					      </button>
+					    </div>
+					  </article>
+				);
+			})
 		}
 	</div>
 </section>
@@ -252,6 +271,7 @@ const initialCards = DEFAULT_INDICATOR_IDS.map((indId) => {
 		const partyEl = root.querySelector<HTMLElement>("[data-sheet-party]")!;
 		const revealAllBtn = root.querySelector<HTMLButtonElement>("[data-reveal-all]")!;
 		const remaskAllBtn = root.querySelector<HTMLButtonElement>("[data-remask-all]")!;
+		const duelLinkEl = root.querySelector<HTMLAnchorElement>("[data-sheet-duel-link]");
 		const guessScoreEl = root.querySelector<HTMLElement>("[data-guess-score]")!;
 		const cardsContainer = root.querySelector<HTMLElement>("[data-sheet-cards]")!;
 
@@ -286,7 +306,7 @@ const initialCards = DEFAULT_INDICATOR_IDS.map((indId) => {
 				case "provisional":
 					return "bg-[var(--paper)] text-[var(--ink)]";
 				case "methodology-break":
-					return "bg-[#ffe1b5] text-[var(--ink)]";
+					return "bg-[var(--warn-bg)] text-[var(--ink)]";
 				case "unavailable":
 					return "bg-[var(--gr)] text-white";
 			}
@@ -343,9 +363,16 @@ const initialCards = DEFAULT_INDICATOR_IDS.map((indId) => {
 			}
 			return {
 				text: `✕ No exactamente: en realidad ${improved ? "mejoró" : "empeoró"}.`,
-				cls: "text-[var(--red)]",
+				cls: "text-[var(--red-ink)]",
 				correct: false,
 			};
+		}
+
+		function getComparableIds(slug: MandateSlug): IndicatorId[] {
+			return DEFAULT_INDICATOR_IDS.filter((indId) => {
+				const rec = getMandateRecord(slug, indId, "full");
+				return rec.status !== "unavailable" && rec.value !== null;
+			});
 		}
 
 		function render() {
@@ -357,8 +384,10 @@ const initialCards = DEFAULT_INDICATOR_IDS.map((indId) => {
 			nameEl.textContent = mandate.name;
 			partyEl.textContent = `Llegó al poder con: ${mandate.party}`;
 
-			const revealedCount = Object.keys(state.revealed).length;
-			const allRevealed = revealedCount === DEFAULT_INDICATOR_IDS.length;
+			const comparableIds = getComparableIds(mandate.slug);
+			const revealedCount = comparableIds.filter((id) => Boolean(state.revealed[id])).length;
+			const allRevealed =
+				comparableIds.length === 0 || revealedCount === comparableIds.length;
 			revealAllBtn.classList.toggle("hidden", allRevealed);
 			remaskAllBtn.classList.toggle("hidden", revealedCount === 0);
 
@@ -369,11 +398,12 @@ const initialCards = DEFAULT_INDICATOR_IDS.map((indId) => {
 				const ind = getIndicatorById(indId);
 				const rec = getMandateRecord(mandate.slug, indId, "full");
 				const meta = getDataStatusMeta(rec.status);
+				const isUnavailable = rec.status === "unavailable" || rec.value === null;
 				const guess = state.revealed[indId];
-				const isRevealed = Boolean(guess);
+				const isRevealed = isUnavailable || Boolean(guess);
 
 				let feedbackHtml = "";
-				if (guess) {
+				if (guess && !isUnavailable) {
 					const feedback = evaluateGuess(guess, ind, rec.value, rec.status);
 					if (feedback.correct !== undefined) {
 						guessedTotal += 1;
@@ -387,7 +417,7 @@ const initialCards = DEFAULT_INDICATOR_IDS.map((indId) => {
 				return `
 					<article class="poster-box-sm flex flex-col justify-between !bg-white p-4" data-sheet-card="${ind.id}">
 						<div>
-							<div class="flex items-start justify-between gap-2 border-b-2 border-dashed border-[var(--ink)] pb-2">
+							<div class="-mx-4 -mt-4 flex items-start justify-between gap-2 border-b-2 border-[var(--ink)] bg-[var(--paper)]/28 px-4 py-3">
 								<div class="min-w-0">
 									<h3 class="font-display text-lg text-[var(--ink)] uppercase">${escapeHtml(ind.title)}</h3>
 									<p class="font-sans text-xs font-bold text-[var(--gr)]">${escapeHtml(ind.question)}</p>
@@ -398,8 +428,8 @@ const initialCards = DEFAULT_INDICATOR_IDS.map((indId) => {
 							${
 								!isRevealed
 									? `
-										<div class="mt-3 space-y-3" data-card-mask="${ind.id}">
-											<p class="font-sans text-sm font-extrabold text-[var(--ink)]">
+										<div class="mt-3 space-y-2.5 border-2 border-dashed border-[var(--ink)] bg-[var(--cream)] p-3" data-card-mask="${ind.id}">
+											<p class="font-sans text-xs font-extrabold tracking-wide text-[var(--ink)] uppercase">
 												Adivina antes de ver: ¿Mejoró o empeoró?
 											</p>
 											<div class="grid grid-cols-2 gap-2">
@@ -407,7 +437,8 @@ const initialCards = DEFAULT_INDICATOR_IDS.map((indId) => {
 													type="button"
 													data-guess-btn="improved"
 													data-guess-ind="${ind.id}"
-													class="poster-btn poster-btn-secondary min-h-[44px] px-2 py-2 font-sans text-xs font-extrabold"
+													aria-label="Mejoró: ${escapeHtml(ind.title)}"
+													class="poster-btn poster-btn-secondary min-h-[44px] px-2 py-2 font-sans text-xs font-extrabold !text-[var(--blue)]"
 												>
 													↑ Mejoró
 												</button>
@@ -415,7 +446,8 @@ const initialCards = DEFAULT_INDICATOR_IDS.map((indId) => {
 													type="button"
 													data-guess-btn="worsened"
 													data-guess-ind="${ind.id}"
-													class="poster-btn poster-btn-secondary min-h-[44px] px-2 py-2 font-sans text-xs font-extrabold"
+													aria-label="Empeoró: ${escapeHtml(ind.title)}"
+													class="poster-btn poster-btn-secondary min-h-[44px] px-2 py-2 font-sans text-xs font-extrabold !text-[var(--red-ink)]"
 												>
 													↓ Empeoró
 												</button>
@@ -425,8 +457,8 @@ const initialCards = DEFAULT_INDICATOR_IDS.map((indId) => {
 									: `
 										<div class="mt-3 space-y-2.5" data-card-reveal="${ind.id}">
 											${feedbackHtml}
-											<p class="font-display text-2xl leading-none text-[var(--ink)]">${escapeHtml(deltaText)}</p>
-											<div class="grid grid-cols-2 gap-2 border-2 border-[var(--ink)] bg-[var(--cream)] p-2.5">
+											<p class="font-display text-2xl leading-none tabular-nums text-[var(--ink)]">${escapeHtml(deltaText)}</p>
+											<div class="grid grid-cols-2 gap-2 border-2 border-[var(--ink)] bg-[var(--cream)] p-2.5 tabular-nums">
 												<div>
 													<p class="font-sans text-[11px] font-extrabold text-[var(--gr)] uppercase">Recibió</p>
 													<p class="font-display text-base text-[var(--ink)]">${escapeHtml(formatPointValue(ind.id, rec.startValue))}</p>
@@ -451,6 +483,7 @@ const initialCards = DEFAULT_INDICATOR_IDS.map((indId) => {
 							<button
 								type="button"
 								data-sheet-source="${ind.id}"
+								aria-label="Fuente de ${escapeHtml(ind.title)}"
 								class="poster-btn poster-btn-secondary min-h-[44px] w-full px-3 py-1.5 font-sans text-xs font-extrabold"
 							>
 								Fuente
@@ -460,13 +493,15 @@ const initialCards = DEFAULT_INDICATOR_IDS.map((indId) => {
 				`;
 			}).join("");
 
-			if (guessedTotal > 0) {
-				guessScoreEl.textContent = `Aciertos hasta ahora: ${correctTotal} de ${guessedTotal} (${revealedCount}/6 cifras reveladas).`;
+			if (comparableIds.length === 0) {
+				guessScoreEl.textContent = "Este gobierno aún no tiene cifras comparables en los 6 indicadores principales.";
+			} else if (guessedTotal > 0) {
+				guessScoreEl.textContent = `Aciertos hasta ahora: ${correctTotal} de ${guessedTotal} (${revealedCount}/${comparableIds.length} cifras reveladas).`;
 			} else if (allRevealed) {
-				guessScoreEl.textContent = "Mostrando las 6 cifras oficiales de este gobierno.";
+				guessScoreEl.textContent = `Mostrando las ${comparableIds.length} cifras oficiales comparables de este gobierno.`;
 			} else {
 				guessScoreEl.textContent =
-					"Adivina si cada indicador mejoró o empeoró antes de ver la cifra oficial, o pulsa «Ver todas las cifras».";
+					"6 indicadores principales: adivina si cada cifra mejoró o empeoró antes de verla, o pulsa «Ver todas las cifras».";
 			}
 		}
 
@@ -479,6 +514,9 @@ const initialCards = DEFAULT_INDICATOR_IDS.map((indId) => {
 				const choice = guessBtn.dataset.guessBtn as GuessChoice;
 				state.revealed[indId] = choice;
 				render();
+				cardsContainer
+					.querySelector<HTMLButtonElement>(`[data-sheet-source="${indId}"]`)
+					?.focus();
 				return;
 			}
 
@@ -513,12 +551,26 @@ const initialCards = DEFAULT_INDICATOR_IDS.map((indId) => {
 		});
 
 		revealAllBtn.addEventListener("click", () => {
-			for (const id of DEFAULT_INDICATOR_IDS) {
+			for (const id of getComparableIds(state.slug)) {
 				if (!state.revealed[id]) {
 					state.revealed[id] = "bypass";
 				}
 			}
 			render();
+		});
+
+		duelLinkEl?.addEventListener("click", () => {
+			try {
+				sessionStorage.setItem(
+					"duelo_character_select_v1",
+					JSON.stringify({
+						blue: state.slug,
+						red: null,
+						activeSlot: "red",
+						rounds: [...DEFAULT_INDICATOR_IDS],
+					}),
+				);
+			} catch {}
 		});
 
 		remaskAllBtn.addEventListener("click", () => {
