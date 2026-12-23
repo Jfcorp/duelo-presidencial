@@ -2441,6 +2441,11 @@ export function tallyDuel(rounds: RoundOutcome[]): DuelTally {
 	};
 }
 
+export const CANONICAL_DUEL_OPTIONS: DuelEvaluationOptions = {
+	autoFillComparable: true,
+	comparisonMode: "raw",
+};
+
 export function evaluateDuelWithMeta(
 	blue: MandateSlug,
 	red: MandateSlug,
@@ -2472,4 +2477,45 @@ export function evaluateDuelWithMeta(
 		autoFilledCount,
 		isProvisional,
 	};
+}
+
+export function evaluateCanonicalDuel(
+	blue: MandateSlug,
+	red: MandateSlug,
+): DuelEvaluationResult {
+	return evaluateDuelWithMeta(blue, red, undefined, "full", CANONICAL_DUEL_OPTIONS);
+}
+
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+export function getDatasetLatestCutoffIso(): string {
+	let latest = "";
+	for (const table of Object.values(OFFICIAL_RESULTS)) {
+		for (const rec of Object.values(table)) {
+			if (rec.status !== "unavailable" && ISO_DATE_RE.test(rec.cutoffDate) && rec.cutoffDate > latest) {
+				latest = rec.cutoffDate;
+			}
+			if (
+				rec.earlyWindow &&
+				rec.earlyWindow.status !== "unavailable" &&
+				ISO_DATE_RE.test(rec.earlyWindow.cutoffDate) &&
+				rec.earlyWindow.cutoffDate > latest
+			) {
+				latest = rec.earlyWindow.cutoffDate;
+			}
+		}
+	}
+	return latest;
+}
+
+export function getDuelLatestCutoffIso(rounds: RoundOutcome[], fallbackIso?: string): string {
+	let latest = "";
+	for (const round of rounds) {
+		for (const rec of [round.blueRecord, round.redRecord]) {
+			if (rec.status !== "unavailable" && ISO_DATE_RE.test(rec.cutoffDate) && rec.cutoffDate > latest) {
+				latest = rec.cutoffDate;
+			}
+		}
+	}
+	return latest || fallbackIso || getDatasetLatestCutoffIso();
 }

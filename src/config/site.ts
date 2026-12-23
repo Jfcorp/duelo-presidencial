@@ -14,8 +14,8 @@ const resolvedSiteUrl =
 export const SITE_CONFIG = {
 	siteName: "Duelo Presidencial",
 	siteUrl: resolvedSiteUrl.replace(/\/+$/, ""),
-	dataCutoffIso: "2026-08-31",
-	dataCutoffSeal: "Datos al 31 de agosto de 2026",
+	dataCutoffIso: "2026-12-18",
+	dataCutoffSeal: "Datos al 18 de diciembre de 2026",
 	authorName: "Equipo Duelo Presidencial",
 	fundingStatement:
 		"Proyecto editorial independiente y autofinanciado, sin pauta electoral, sin partidos políticos ni financiación estatal.",

@@ -4,7 +4,13 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { SITE_CONFIG } from "../config/site";
 import { getChampionAvatarSrc, getMandateBySlug, type MandateSlug, type MandateSummary } from "../data/mandates";
-import { evaluateDuelWithMeta, formatCutoffDate, type IndicatorId, type RoundOutcome } from "../data/duel";
+import {
+	evaluateCanonicalDuel,
+	formatCutoffDate,
+	getDuelLatestCutoffIso,
+	type IndicatorId,
+	type RoundOutcome,
+} from "../data/duel";
 
 interface SharpCompositeInput {
 	input: Buffer;
@@ -246,8 +252,8 @@ export async function renderDuelOgImage(blueSlug: MandateSlug, redSlug: MandateS
 		return renderDefaultOgImage();
 	}
 
-	const { rounds, tally, isProvisional } = evaluateDuelWithMeta(blue.slug, red.slug, undefined, "full");
-	const cutoffLabel = formatCutoffDate(SITE_CONFIG.dataCutoffIso);
+	const { rounds, tally, isProvisional } = evaluateCanonicalDuel(blue.slug, red.slug);
+	const cutoffLabel = formatCutoffDate(getDuelLatestCutoffIso(rounds, SITE_CONFIG.dataCutoffIso));
 	const cleanSiteUrl = SITE_CONFIG.siteUrl.replace(/^https?:\/\//, "");
 
 	const headlineLabel =

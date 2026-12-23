@@ -151,7 +151,7 @@ const institutionGroups = Array.from(byInstitution.entries())
 						{SITE_CONFIG.fundingStatement}
 					</p>
 					<p class="font-sans text-xs font-extrabold text-[var(--ink)]">
-						Sello general del sitio: {SITE_CONFIG.dataCutoffSeal} (el gobierno en curso incluye cortes mensuales provisionales verificados hasta diciembre de 2026).
+						Último corte oficial verificado: {SITE_CONFIG.dataCutoffSeal} (los mandatos terminados cierran al 7 de agosto de su entrega; el gobierno en curso incorpora cortes oficiales provisionales hasta esa fecha).
 					</p>
 				</div>
 
@@ -208,7 +208,7 @@ const institutionGroups = Array.from(byInstitution.entries())
 						1. Desempleo: ECH → GEIH (2006) y promedio anual
 					</h3>
 					<p class="mt-1.5 font-sans text-sm leading-snug font-bold text-[var(--ink)]">
-						Entre 1982 y 2000 el DANE medía desempleo urbano (ENH 7 áreas), no comparable con la serie nacional actual; por eso Betancur a Pastrana aparecen como <em>Sin dato comparable</em>. En julio de 2006 se pasó de la ECH a la GEIH, por lo que Uribe I lleva etiqueta <em>Empalmado</em>. En mandato completo solo comparamos promedios anuales cerrados: el gobierno en curso no mezcla 2 meses estacionales con cuatrienios completos.
+						Entre 1982 y 2002 el DANE midió desempleo urbano en 7 áreas metropolitanas (ENH/ECH, desde 1984 en Betancur), previo a la cobertura nacional GEIH; en julio de 2006 se dio la transición de ECH a GEIH. Por eso Betancur a Uribe I aparecen con etiqueta <em>Empalmado</em>. Desde Uribe II a Petro se usa la serie nacional GEIH (<em>Definitivo</em>; en Petro se compara el promedio anual 2022 frente al cierre anual completo de 2025). En mandato completo el gobierno en curso figura como <em>Sin dato comparable</em> para no mezclar meses estacionales con promedios anuales cerrados.
 					</p>
 				</article>
 
@@ -223,10 +223,10 @@ const institutionGroups = Array.from(byInstitution.entries())
 
 				<article class="border-2 border-[var(--ink)] bg-white p-4">
 					<h3 class="font-display text-lg text-[var(--ink)] uppercase">
-						3. Inflación (IPC): corte calendario vs 7 de agosto
+						3. Inflación (IPC): corte constitucional agosto–agosto
 					</h3>
 					<p class="mt-1.5 font-sans text-sm leading-snug font-bold text-[var(--ink)]">
-						Históricamente el DANE consolidó la serie IPC con corte diciembre–diciembre (1982–2018), mientras que desde 2022–2026 se documenta el corte constitucional de agosto (7 de agosto). Cuando un mandato usa referencia diciembre o mixta (Duque: dic 2018 vs ago 2022) se etiqueta explícitamente como <em>Empalmado</em> para que el lector conozca el corte exacto.
+						En todos los mandatos terminados (Betancur 1982 a Petro 2022) se compara la variación anual del IPC publicada por el DANE con corte agosto de posesión frente a agosto de entrega (etiqueta <em>Definitivo</em>). Para el gobierno en curso se compara agosto de posesión contra el último corte mensual oficial disponible (etiqueta <em>Provisional</em>).
 					</p>
 				</article>
 
