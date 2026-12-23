@@ -1131,10 +1131,20 @@ const initialAdminCards = ADMIN_INDICATOR_IDS.map((indId) => {
 			render();
 		});
 
+		function getSalaryBand(salaryCop: number): string {
+			const ratio = salaryCop / DEFAULT_MONTHLY_SALARY_COP;
+			if (!Number.isFinite(ratio) || ratio <= 0) return "invalid";
+			if (ratio <= 1) return "<=1_smmlv";
+			if (ratio <= 2) return "1-2_smmlv";
+			if (ratio <= 4) return "2-4_smmlv";
+			if (ratio <= 8) return "4-8_smmlv";
+			return ">8_smmlv";
+		}
+
 		function trackPocketChange(change: string) {
 			track("pocket_calculation_changed", {
 				change,
-				salary_cop: state.salary,
+				salary_band_smmlv: getSalaryBand(state.salary),
 				mode: state.mode,
 				mandate_a: state.mandateA,
 				mandate_b: state.mode === "compare" ? state.mandateB : null,
