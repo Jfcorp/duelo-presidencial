@@ -559,7 +559,7 @@ function wrapTextLines(
 }
 
 function collectSourcesSummary(rounds: RoundOutcome[]): { cutoffLabel: string; institutions: string } {
-	let latestIso = SITE_CONFIG.dataCutoffIso;
+	let latestIso: string = SITE_CONFIG.dataCutoffIso;
 	const institutions: string[] = [];
 	for (const r of rounds) {
 		for (const rec of [r.blueRecord, r.redRecord]) {

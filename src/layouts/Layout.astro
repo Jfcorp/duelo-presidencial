@@ -11,7 +11,10 @@ export interface Props {
 	ogTitle?: string;
 	ogDescription?: string;
 	ogImage?: string;
+	ogImageAlt?: string;
 	canonicalPath?: string;
+	noindex?: boolean;
+	jsonLd?: Record<string, unknown>;
 	activeNav?: "duelo" | "bolsillo" | "ranking" | "ficha" | "datos";
 }
 
@@ -21,7 +24,10 @@ const {
 	ogTitle,
 	ogDescription,
 	ogImage = "/og/default.png",
+	ogImageAlt = "Duelo Presidencial — Comparador de mandatos presidenciales en Colombia",
 	canonicalPath,
+	noindex = false,
+	jsonLd,
 	activeNav,
 } = Astro.props;
 
@@ -31,6 +37,19 @@ const canonicalUrl = new URL(resolvedCanonicalPath, baseUrl).toString();
 const resolvedOgImage = new URL(ogImage, baseUrl).toString();
 const resolvedOgTitle = ogTitle ?? title;
 const resolvedOgDescription = ogDescription ?? description;
+const resolvedJsonLd = jsonLd ?? {
+	"@context": "https://schema.org",
+	"@type": "WebSite",
+	name: SITE_CONFIG.siteName,
+	url: baseUrl.toString(),
+	inLanguage: "es-CO",
+	description,
+	publisher: {
+		"@type": "Organization",
+		name: SITE_CONFIG.authorName,
+	},
+};
+const serializedJsonLd = JSON.stringify(resolvedJsonLd).replace(/</g, "\\u003c");
 
 const navItems: Array<{ id: Props["activeNav"]; label: string; href: string }> = [
 	{ id: "duelo", label: "El Duelo", href: "/" },
@@ -50,6 +69,7 @@ const navItems: Array<{ id: Props["activeNav"]; label: string; href: string }> =
 		<link rel="icon" href="/favicon.ico" />
 		<title>{title}</title>
 		<meta name="description" content={description} />
+		{noindex && <meta name="robots" content="noindex, nofollow" />}
 		<link rel="canonical" href={canonicalUrl} />
 
 		<!-- Open Graph -->
@@ -62,12 +82,16 @@ const navItems: Array<{ id: Props["activeNav"]; label: string; href: string }> =
 		<meta property="og:image" content={resolvedOgImage} />
 		<meta property="og:image:width" content="1200" />
 		<meta property="og:image:height" content="630" />
+		<meta property="og:image:alt" content={ogImageAlt} />
 
 		<!-- Twitter Card -->
 		<meta name="twitter:card" content="summary_large_image" />
 		<meta name="twitter:title" content={resolvedOgTitle} />
 		<meta name="twitter:description" content={resolvedOgDescription} />
 		<meta name="twitter:image" content={resolvedOgImage} />
+		<meta name="twitter:image:alt" content={ogImageAlt} />
+
+		<script type="application/ld+json" set:html={serializedJsonLd} />
 
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -224,7 +248,7 @@ const navItems: Array<{ id: Props["activeNav"]; label: string; href: string }> =
 					closeIcon?.classList.toggle("hidden", !open);
 				};
 				toggleBtn.addEventListener("click", () => {
-					setOpen(drawer.hidden);
+					setOpen(Boolean(drawer.hidden));
 				});
 				document.addEventListener("keydown", (e) => {
 					if (e.key === "Escape" && !drawer.hidden) {

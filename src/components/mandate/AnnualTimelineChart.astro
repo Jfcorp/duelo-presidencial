@@ -522,19 +522,19 @@ function badgeClasses(status: DataStatus): string {
 			const activeSourceText = `${entry.institution} · Corte ${formatCutoffDate(entry.cutoffDate)}`;
 			const indTitle = INDICATORS.find((i) => i.id === state.indicatorId)?.title ?? state.indicatorId;
 
-			for (const el of root.querySelectorAll<HTMLElement>("[data-active-year-label]")) {
+			for (const el of root?.querySelectorAll<HTMLElement>("[data-active-year-label]") ?? []) {
 				el.textContent = entry.yearLabels[idx];
 			}
-			for (const el of root.querySelectorAll<HTMLElement>("[data-active-year-value]")) {
+			for (const el of root?.querySelectorAll<HTMLElement>("[data-active-year-value]") ?? []) {
 				el.textContent = activeTextVal;
 			}
-			for (const el of root.querySelectorAll<HTMLElement>("[data-active-year-source]")) {
+			for (const el of root?.querySelectorAll<HTMLElement>("[data-active-year-source]") ?? []) {
 				el.textContent = activeSourceText;
 			}
-			for (const el of root.querySelectorAll<HTMLElement>("[data-active-year-indicator]")) {
+			for (const el of root?.querySelectorAll<HTMLElement>("[data-active-year-indicator]") ?? []) {
 				el.textContent = indTitle;
 			}
-			for (const el of root.querySelectorAll<HTMLElement>("[data-active-year-explain]")) {
+			for (const el of root?.querySelectorAll<HTMLElement>("[data-active-year-explain]") ?? []) {
 				el.textContent = plainExplain;
 			}
 

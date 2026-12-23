@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /duelo/$
+
+Sitemap: https://duelopresidencial.co/sitemap-index.xml
