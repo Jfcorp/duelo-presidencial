@@ -1,138 +1,145 @@
 ﻿---
+import type { MandateSlug } from "../../data/mandates";
 import PosterButton from "../ui/PosterButton.astro";
 import DuelCurtain from "../ui/DuelCurtain.astro";
 import FighterColumn from "./FighterColumn.astro";
 
+export interface Props {
+	initialBlue?: MandateSlug;
+	initialRed?: MandateSlug;
+}
+
+const { initialBlue, initialRed } = Astro.props;
 const chips = Array.from({ length: 6 }, (_, i) => i);
 ---
 
-<section class="mx-auto w-full max-w-[1100px] px-3 pt-4 pb-36 sm:px-6" data-duel-root aria-labelledby="duel-title">
-	<h1 id="duel-title" class="sr-only">Duelo presidencial</h1>
+<section
+  class="mx-auto w-full max-w-[1100px] px-3 pt-2.5 pb-36 sm:px-6"
+  data-duel-root
+  data-initial-blue={initialBlue ?? ""}
+  data-initial-red={initialRed ?? ""}
+  aria-labelledby="duel-title"
+>
+  <h1 id="duel-title" class="sr-only">Duelo presidencial</h1>
 
-	<!-- Top bar: back + six round chips -->
-	<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-		<PosterButton href="/" variant="secondary" size="sm">← VOLVER A ELEGIR</PosterButton>
-		<ol class="flex items-center gap-1.5" aria-label="Resultado de las seis rondas">
-			{chips.map((i) => <li class="round-chip" data-chip={i}>{i + 1}</li>)}
-		</ol>
-	</div>
+    <div class="mb-2 flex items-center justify-between gap-2">
+      <div class="flex min-w-0 flex-wrap items-center gap-2">
+        <PosterButton href="/" variant="secondary" size="sm" class="min-h-[44px]">← VOLVER</PosterButton>
+        <span class="poster-badge hidden min-h-[34px] items-center gap-1 bg-[var(--paper)] px-2 py-1 text-[11px] font-extrabold text-[var(--ink)]" data-provisional-badge>
+          <span aria-hidden="true">⏳</span>Resultado provisional
+        </span>
+      </div>
+      <button type="button" data-skip-to-verdict class="poster-btn poster-btn-primary min-h-[44px] shrink-0 px-3 py-2 font-sans text-xs font-extrabold tracking-wider uppercase">
+        Saltar al veredicto →
+      </button>
+    </div>
 
-	<p class="poster-pill mb-3 hidden" data-demo-note>
-		DATOS DE DEMOSTRACIÓN · PENDIENTES DE FUENTES OFICIALES
-	</p>
+    <ol class="mb-2.5 grid w-full grid-cols-6 overflow-hidden border-2 border-[var(--ink)] bg-[var(--cream)]" aria-label="Resultado de las seis rondas" data-chips-list>
+      {
+        chips.map((i) => (
+          <li
+            class="flex min-h-[34px] min-w-0 flex-col items-center justify-center border-r border-[var(--ink)]/25 px-1 py-1 text-center font-sans text-[var(--ink)] transition-colors duration-300 last:border-r-0 sm:min-h-[38px] sm:flex-row sm:gap-1.5 sm:px-2"
+            data-chip={i}
+            aria-label={`Ronda ${i + 1}: pendiente`}
+          >
+            <span class="round-chip-num shrink-0 opacity-75">R{i + 1}</span>
+            <span class="round-chip-label !mt-0 truncate text-[9px] leading-tight font-extrabold text-[var(--gr)] sm:text-[10px]">—</span>
+          </li>
+        ))
+      }
+    </ol>
 
-	<!-- Boxing Ring Arena -->
-	<div class="poster-box ring-stage relative" data-arena>
-		<!-- Overhead Ring Bell / Round Header -->
-		<div class="relative z-20 flex flex-wrap items-center justify-between gap-2 border-b-[3px] border-[var(--ink)] bg-[var(--ink)] px-3 py-2 text-[var(--paper)] sm:px-5">
-			<p class="font-display text-sm tracking-wide uppercase sm:text-lg" data-round-banner>
-				ROUND 1 — PREPARADOS
-			</p>
-			<p class="font-sans text-xs font-extrabold tracking-wider text-[var(--cream)] uppercase sm:text-sm" data-round-question>
-				El combate está por comenzar
-			</p>
-		</div>
+    <p class="poster-pill mb-3 hidden" data-demo-note>DATOS DE DEMOSTRACIÓN · PENDIENTES DE FUENTES OFICIALES</p>
 
-		<!-- Ring Interior (Posts, Ropes, Canvas) -->
-		<div class="relative px-4 pt-5 pb-4 sm:px-8 sm:pt-6">
-			<!-- Left & Right Corner Ring Posts -->
-			<div
-				aria-hidden="true"
-				class="pointer-events-none absolute top-0 bottom-0 left-0 z-0 w-3 border-r-[3px] border-[var(--ink)] bg-[var(--blue)] sm:w-4"
-			></div>
-			<div
-				aria-hidden="true"
-				class="pointer-events-none absolute top-0 right-0 bottom-0 z-0 w-3 border-l-[3px] border-[var(--ink)] bg-[var(--red)] sm:w-4"
-			></div>
+    <div class="poster-box ring-stage relative" data-arena>
+      <div class="relative z-20 flex flex-col gap-0.5 border-b-[3px] border-[var(--ink)] bg-[var(--ink)] px-3 py-2 text-[var(--paper)] sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-5">
+        <p class="font-display text-sm tracking-wide uppercase sm:text-lg" data-round-banner>ROUND 1 — PREPARADOS</p>
+        <p class="font-sans text-xs font-bold tracking-wide text-[var(--cream)] sm:font-extrabold sm:tracking-wider sm:text-sm sm:uppercase" data-round-question>El combate está por comenzar</p>
+      </div>
 
-			<!-- Horizontal Boxing Ring Ropes -->
-			<div aria-hidden="true" class="pointer-events-none absolute inset-x-3 top-14 z-0 flex flex-col gap-9 sm:inset-x-4 sm:top-20 sm:gap-14">
-				<div class="ring-rope w-full bg-[var(--red)]"></div>
-				<div class="ring-rope w-full bg-[var(--cream)]"></div>
-				<div class="ring-rope w-full bg-[var(--blue)]"></div>
-			</div>
+      <div class="relative px-2.5 pt-3 pb-3 sm:px-8 sm:pt-5 sm:pb-4">
+        <div aria-hidden="true" class="pointer-events-none absolute top-0 bottom-0 left-0 z-0 w-2 border-r-[3px] border-[var(--ink)] pattern-blue sm:w-4"></div>
+        <div aria-hidden="true" class="pointer-events-none absolute top-0 right-0 bottom-0 z-0 w-2 border-l-[3px] border-[var(--ink)] pattern-red sm:w-4"></div>
+        <div aria-hidden="true" class="pointer-events-none absolute inset-x-2 top-11 z-0 flex flex-col gap-6 sm:inset-x-4 sm:top-20 sm:gap-14">
+          <div class="ring-rope w-full bg-[var(--red)]"></div>
+          <div class="ring-rope w-full bg-[var(--cream)]"></div>
+          <div class="ring-rope w-full bg-[var(--blue)]"></div>
+        </div>
+        <div aria-hidden="true" class="ring-canvas pointer-events-none absolute inset-x-0 bottom-0 z-0 h-20 sm:h-28"></div>
 
-			<!-- Ring Canvas Mat along bottom -->
-			<div
-				aria-hidden="true"
-				class="ring-canvas pointer-events-none absolute inset-x-0 bottom-0 z-0 h-24 sm:h-28"
-			></div>
+        <div class="relative z-10 grid grid-cols-2 items-end gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(220px,1.55fr)_minmax(0,1fr)] sm:gap-5">
+          <FighterColumn side="blue" />
+          <div class="col-span-2 order-3 flex min-w-0 flex-col items-center justify-end pt-1 text-center sm:col-span-1 sm:order-none sm:pt-0 sm:pb-1">
+            <div class="vs-badge mb-2 hidden font-display text-[clamp(40px,6.5vw,68px)] leading-none text-[var(--red)] select-none sm:block">VS</div>
+            <div class="poster-box-sm w-full !bg-white p-2.5 sm:p-3.5" data-round-card>
+              <p class="poster-kicker text-[var(--gr)]" data-round-count>ROUND 0 / 6</p>
+              <h2 class="font-display text-lg leading-tight text-[var(--ink)] sm:text-2xl" data-round-title>Preparados</h2>
+              <p class="mt-0.5 font-sans text-xs font-bold text-[var(--gr)] sm:text-sm" data-round-hint>Gana el mejor balance del periodo</p>
+              <div class="mt-2.5 grid grid-cols-2 gap-1.5" aria-hidden="true">
+                <div class="flex justify-end">
+                  <div class="pattern-blue flex h-9 min-w-0 items-center justify-end overflow-hidden border-[3px] border-[var(--ink)] px-2 font-sans text-xs font-extrabold whitespace-nowrap text-white sm:h-10 sm:text-sm" style="width: 0%" data-bar="blue"></div>
+                </div>
+                <div class="flex justify-start">
+                  <div class="pattern-red flex h-9 min-w-0 items-center justify-start overflow-hidden border-[3px] border-[var(--ink)] px-2 font-sans text-xs font-extrabold whitespace-nowrap text-white sm:h-10 sm:text-sm" style="width: 0%" data-bar="red"></div>
+                </div>
+              </div>
+              <p class="mt-2 min-h-[1.5rem] font-display text-sm text-[var(--ink)] sm:text-lg" data-round-result aria-live="polite"></p>
+            </div>
+          </div>
+          <FighterColumn side="red" />
+        </div>
 
-			<!-- Fighters + Center Scoreboard -->
-			<div class="relative z-10 grid grid-cols-[minmax(0,1fr)_minmax(155px,1.55fr)_minmax(0,1fr)] items-end gap-2 sm:gap-5">
-				<FighterColumn side="blue" />
+        <div class="burst hidden px-8 py-8 font-display text-2xl whitespace-nowrap text-[var(--red)] sm:text-5xl" data-burst>
+          <span class="block px-3 text-center leading-none [text-shadow:3px_3px_0_var(--ink)]">¡CHOQUE!</span>
+        </div>
+      </div>
 
-				<!-- Center: VS & Round Comparison Card -->
-				<div class="flex min-w-0 flex-col items-center justify-end pb-1 text-center">
-					<div class="vs-badge mb-2 font-display text-[clamp(44px,6.5vw,68px)] leading-none text-[var(--red)] select-none">
-						VS
-					</div>
+      <div class="relative z-20 border-t-2 border-dashed border-[var(--ink)] bg-[var(--cream)] px-2.5 py-2.5 sm:px-3">
+        <div class="grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap sm:items-center sm:justify-center sm:gap-2">
+          <span class="hidden font-sans text-xs font-extrabold tracking-wider text-[var(--gr)] uppercase sm:inline">Reglas del combate:</span>
+          <button type="button" data-autofill-toggle aria-pressed="false" title="Reemplaza rondas sin dato por otros indicadores con dato oficial" class="poster-btn poster-btn-secondary min-h-[44px] flex-col gap-0.5 px-1.5 py-1.5 font-sans text-[11px] leading-tight font-extrabold uppercase sm:flex-row sm:gap-1.5 sm:px-2.5 sm:text-xs">
+            <span aria-hidden="true">⇄</span><span>Sin vacíos</span>
+            <span class="poster-badge bg-[var(--cream)] px-1 py-0.5 text-[9px] text-[var(--ink)] sm:px-1.5 sm:text-[10px]" data-autofill-pill>OFF</span>
+          </button>
+          <button type="button" data-era-toggle aria-pressed="false" title="Compara cada gobierno frente al contexto de su década" class="poster-btn poster-btn-secondary min-h-[44px] flex-col gap-0.5 px-1.5 py-1.5 font-sans text-[11px] leading-tight font-extrabold uppercase sm:flex-row sm:gap-1.5 sm:px-2.5 sm:text-xs">
+            <span aria-hidden="true">⚖</span><span>Según su época</span>
+            <span class="poster-badge bg-[var(--cream)] px-1 py-0.5 text-[9px] text-[var(--ink)] sm:px-1.5 sm:text-[10px]" data-era-pill>OFF</span>
+          </button>
+          <button type="button" data-window-toggle aria-pressed="false" title="Compara solo los primeros ~133 días de cada gobierno" class="poster-btn poster-btn-secondary min-h-[44px] flex-col gap-0.5 px-1.5 py-1.5 font-sans text-[11px] leading-tight font-extrabold uppercase sm:flex-row sm:gap-1.5 sm:px-2.5 sm:text-xs">
+            <span data-window-icon aria-hidden="true">◷</span><span>Primeros 133 días</span>
+            <span class="poster-badge bg-[var(--cream)] px-1 py-0.5 text-[9px] text-[var(--ink)] sm:px-1.5 sm:text-[10px]" data-window-pill>OFF</span>
+          </button>
+        </div>
+      </div>
+    </div>
 
-					<div class="poster-box-sm w-full p-2.5 sm:p-3.5" data-round-card>
-						<p class="poster-kicker text-[var(--gr)]" data-round-count>ROUND 0 / 6</p>
-						<h2 class="font-display text-base leading-tight text-[var(--ink)] sm:text-2xl" data-round-title>
-							Preparados
-						</h2>
-						<p class="mt-0.5 font-sans text-xs font-bold text-[var(--gr)] sm:text-sm" data-round-hint>
-							Gana el mejor balance del cuatrienio
-						</p>
-
-						<!-- Facing Bars -->
-						<div class="mt-2.5 grid grid-cols-2 gap-1.5" aria-hidden="true">
-							<div class="flex justify-end">
-								<div
-									class="flex h-9 min-w-0 items-center justify-end overflow-hidden border-[3px] border-[var(--ink)] bg-[var(--blue)] px-1.5 font-sans text-xs font-extrabold whitespace-nowrap text-white sm:h-10 sm:text-sm"
-									style="width: 0%"
-									data-bar="blue"
-								></div>
-							</div>
-							<div class="flex justify-start">
-								<div
-									class="flex h-9 min-w-0 items-center justify-start overflow-hidden border-[3px] border-[var(--ink)] bg-[var(--red)] px-1.5 font-sans text-xs font-extrabold whitespace-nowrap text-white sm:h-10 sm:text-sm"
-									style="width: 0%"
-									data-bar="red"
-								></div>
-							</div>
-						</div>
-
-						<p class="mt-2 min-h-[1.5rem] font-display text-sm text-[var(--ink)] sm:text-lg" data-round-result aria-live="polite"></p>
-					</div>
-				</div>
-
-				<FighterColumn side="red" />
-			</div>
-
-			<!-- Clash burst -->
-			<div class="burst hidden px-8 py-8 font-display text-2xl whitespace-nowrap text-[var(--red)] sm:text-5xl" data-burst>
-				<span class="block px-3 text-center leading-none [text-shadow:3px_3px_0_var(--ink)]">¡CHOQUE!</span>
-			</div>
-		</div>
-	</div>
-
-	<!-- Verdict (Championship Poster — replaces the ring at the top when the duel finishes) -->
-	<div class="poster-box hidden overflow-hidden !p-0" data-verdict tabindex="-1" aria-live="polite"></div>
-</section>
+    <div class="poster-box hidden overflow-hidden !p-0" data-verdict tabindex="-1" aria-live="polite">
+      <div data-verdict-hero-slot></div>
+      <div class="border-b-2 border-dashed border-[var(--ink)] bg-[var(--cream)] px-4 py-4 sm:px-6 sm:py-5" data-share-verdict-slot></div>
+      <div data-verdict-breakdown-slot></div>
+    </div>
+  </section>
 
 <!-- Fixed scoreboard -->
 <div class="fixed right-0 bottom-0 left-0 z-50 border-t-[3px] border-[var(--paper)] bg-[var(--ink)] px-3 pt-2 pb-[max(8px,env(safe-area-inset-bottom))] text-white" data-scoreboard>
 	<div class="mx-auto max-w-[1100px]">
 		<div class="flex items-center justify-between gap-2 font-display">
-			<div class="flex min-w-0 items-baseline gap-2">
-				<span class="text-3xl leading-none text-[#7ea1ff] sm:text-4xl" data-score="blue">0</span>
+			<div class="flex min-w-0 items-baseline gap-1.5 sm:gap-2">
+				<span class="shrink-0 text-lg leading-none tabular-nums text-[#8eb0ff] sm:text-3xl" data-score="blue">0 PTS</span>
 				<span class="poster-kicker truncate text-[var(--paper)]" data-score-name="blue"></span>
 			</div>
-			<p class="poster-kicker shrink-0 text-center text-[var(--paper)]" data-score-status aria-live="polite">
+			<p class="poster-kicker hidden shrink-0 text-center text-[var(--paper)] sm:block" data-score-status aria-live="polite">
 				RONDAS GANADAS
 			</p>
-			<div class="flex min-w-0 items-baseline justify-end gap-2">
+			<div class="flex min-w-0 items-baseline justify-end gap-1.5 sm:gap-2">
 				<span class="poster-kicker truncate text-right text-[var(--paper)]" data-score-name="red"></span>
-				<span class="text-3xl leading-none text-[#ff7a7e] sm:text-4xl" data-score="red">0</span>
+				<span class="shrink-0 text-lg leading-none tabular-nums text-[#ff9396] sm:text-3xl" data-score="red">0 PTS</span>
 			</div>
 		</div>
-		<div class="mt-1.5 flex h-4 overflow-hidden border-2 border-[var(--paper)] bg-[#3b4f86]" aria-hidden="true">
-			<div class="h-full bg-[var(--blue)] transition-[width] duration-500" style="width: 0%" data-split="blue"></div>
+		<div class="mt-1.5 flex h-3.5 overflow-hidden border-2 border-[var(--paper)] bg-[#3b4f86] sm:h-4" aria-hidden="true">
+			<div class="pattern-blue h-full transition-[width] duration-500" style="width: 0%" data-split="blue"></div>
 			<div class="h-full flex-1 bg-transparent"></div>
-			<div class="h-full bg-[var(--red)] transition-[width] duration-500" style="width: 0%" data-split="red"></div>
+			<div class="pattern-red h-full transition-[width] duration-500" style="width: 0%" data-split="red"></div>
 		</div>
 	</div>
 </div>
@@ -141,15 +148,23 @@ const chips = Array.from({ length: 6 }, (_, i) => i);
 <DuelCurtain />
 
 <script>
-	import { MANDATES } from "../../data/mandates";
+	import { MANDATES, getChampionAvatarSrc, type MandateSummary } from "../../data/mandates";
 	import {
 		IS_DEMO_DATA,
-		evaluateDuel,
-		tallyDuel,
+		ONGOING_WINDOW_DAYS,
+		buildDuelUrl,
+		buildRoundComparisonLine,
+		evaluateDuelWithMeta,
+		formatCutoffDate,
 		formatPlainDelta,
-		getRoundContext,
+		formatPointsLabel,
+		getDataStatusMeta,
+		tallyDuel,
+		type ComparisonMode,
+		type DataStatus,
 		type IndicatorId,
 		type RoundOutcome,
+		type WindowMode,
 	} from "../../data/duel";
 	import {
 		prefersReducedMotion,
@@ -161,10 +176,22 @@ const chips = Array.from({ length: 6 }, (_, i) => i);
 		animateVerdictEntrance,
 	} from "../../lib/animations";
 
+	export interface VerdictReadyDetail {
+		blue: MandateSummary;
+		red: MandateSummary;
+		rounds: RoundOutcome[];
+		tally: { blue: number; red: number; winner: "blue" | "red" | "tie"; comparableRounds: number };
+		windowMode: WindowMode;
+		isProvisional: boolean;
+		shareUrl: string;
+	}
+
 	const root = document.querySelector<HTMLElement>("[data-duel-root]");
 	const params = new URLSearchParams(location.search);
-	const blue = MANDATES.find((m) => m.slug === params.get("azul"));
-	const red = MANDATES.find((m) => m.slug === params.get("rojo"));
+	const initialBlueSlug = root?.dataset.initialBlue || params.get("azul") || "";
+	const initialRedSlug = root?.dataset.initialRed || params.get("rojo") || "";
+	const blue = MANDATES.find((m) => m.slug === initialBlueSlug);
+	const red = MANDATES.find((m) => m.slug === initialRedSlug);
 
 	if (!root || !blue || !red || blue.slug === red.slug) {
 		location.replace("/");
@@ -179,6 +206,11 @@ const chips = Array.from({ length: 6 }, (_, i) => i);
 		const arena = q("[data-arena]");
 		const burst = q("[data-burst]");
 		const verdictEl = q("[data-verdict]");
+		const verdictHeroEl = q("[data-verdict-hero-slot]");
+		const verdictBreakdownEl = q("[data-verdict-breakdown-slot]");
+		const provisionalBadge = q("[data-provisional-badge]");
+		const windowToggleBtn = q<HTMLButtonElement>("[data-window-toggle]");
+		const windowPill = q("[data-window-pill]");
 		const roundBanner = q("[data-round-banner]");
 		const roundQuestion = q("[data-round-question]");
 		const roundCount = q("[data-round-count]");
@@ -192,10 +224,16 @@ const chips = Array.from({ length: 6 }, (_, i) => i);
 
 		if (IS_DEMO_DATA) q("[data-demo-note]").classList.remove("hidden");
 
+		const hasIncumbent = blue.isIncumbent || red.isIncumbent;
+		if (hasIncumbent) {
+			provisionalBadge.classList.remove("hidden");
+			provisionalBadge.classList.add("inline-flex");
+		}
+
 		for (const s of ["blue", "red"] as const) {
 			const m = sides[s];
 			const img = q<HTMLImageElement>(`[data-fighter="${s}"]`);
-			img.src = m.avatarSrc ?? m.portraitSrc;
+			img.src = getChampionAvatarSrc(m);
 			img.alt = m.name;
 			q(`[data-name="${s}"]`).textContent = m.name;
 			q(`[data-period="${s}"]`).textContent = m.period;
@@ -204,15 +242,136 @@ const chips = Array.from({ length: 6 }, (_, i) => i);
 
 		populateCurtain(
 			curtain,
-			{ avatar: blue.avatarSrc ?? blue.portraitSrc, shortName: blue.shortName, period: blue.period },
-			{ avatar: red.avatarSrc ?? red.portraitSrc, shortName: red.shortName, period: red.period },
+			{ avatar: getChampionAvatarSrc(blue), shortName: blue.shortName, period: blue.period },
+			{ avatar: getChampionAvatarSrc(red), shortName: red.shortName, period: red.period },
 		);
 
 		const rawRounds = params.get("rondas");
 		const selectedIds = rawRounds
 			? (rawRounds.split(",").filter(Boolean) as IndicatorId[])
 			: undefined;
-		const rounds = evaluateDuel(blue.slug, red.slug, selectedIds);
+
+		let windowMode: WindowMode = params.get("ventana") === "igual" ? "equal-window" : "full";
+		let comparisonMode: ComparisonMode =
+			params.get("comparacion") === "epoca" ? "era-normalized" : "raw";
+		let autoFillComparable =
+			params.get("completar") === "1" || (!selectedIds && params.get("completar") !== "0");
+		let duelResult = evaluateDuelWithMeta(blue.slug, red.slug, selectedIds, windowMode, {
+			autoFillComparable,
+			comparisonMode,
+		});
+		let verdictRendered = false;
+		let playedCount = 0;
+		let skipRequested = false;
+		let fightRunId = 0;
+
+		const skipBtn = q<HTMLButtonElement>("[data-skip-to-verdict]");
+		const autoFillToggleBtn = q<HTMLButtonElement>("[data-autofill-toggle]");
+		const autoFillPill = q<HTMLElement>("[data-autofill-pill]");
+		const eraToggleBtn = q<HTMLButtonElement>("[data-era-toggle]");
+		const eraPill = q<HTMLElement>("[data-era-pill]");
+
+		function syncModeButtonsState(
+			btn: HTMLButtonElement,
+			pill: HTMLElement,
+			active: boolean,
+			activeLabel: string,
+		) {
+			btn.setAttribute("aria-pressed", active ? "true" : "false");
+			btn.classList.toggle("poster-btn-primary", active);
+			btn.classList.toggle("poster-btn-secondary", !active);
+			btn.classList.toggle("hover:bg-[#133884]", active);
+			pill.textContent = active ? activeLabel : "OFF";
+			pill.classList.toggle("bg-[var(--paper)]", active);
+			pill.classList.toggle("bg-[var(--cream)]", !active);
+		}
+
+		function syncToggleButtonState() {
+			syncModeButtonsState(
+				windowToggleBtn,
+				windowPill,
+				windowMode === "equal-window",
+				`ACTIVO (~${ONGOING_WINDOW_DAYS} DÍAS)`,
+			);
+			syncModeButtonsState(
+				autoFillToggleBtn,
+				autoFillPill,
+				autoFillComparable,
+				duelResult.autoFilledCount > 0 ? `+${duelResult.autoFilledCount} SUST.` : "ON",
+			);
+			syncModeButtonsState(
+				eraToggleBtn,
+				eraPill,
+				comparisonMode === "era-normalized",
+				"RELATIVO",
+			);
+		}
+		syncToggleButtonState();
+
+		function escapeHtml(value: string): string {
+			return value
+				.replace(/&/g, "&amp;")
+				.replace(/</g, "&lt;")
+				.replace(/>/g, "&gt;")
+				.replace(/"/g, "&quot;")
+				.replace(/'/g, "&#39;");
+		}
+
+		function statusBadgeClass(status: DataStatus): string {
+			switch (status) {
+				case "verified":
+					return "bg-[var(--ink)] text-white";
+				case "provisional":
+					return "bg-[var(--paper)] text-[var(--ink)]";
+				case "methodology-break":
+					return "bg-[var(--warn-bg)] text-[var(--ink)]";
+				case "unavailable":
+					return "bg-[var(--gr)] text-white";
+			}
+		}
+
+		function updateChip(index: number, round: RoundOutcome) {
+			const chip = q(`[data-chip="${index}"]`);
+			const labelEl = chip.querySelector<HTMLElement>(".round-chip-label")!;
+			chip.classList.remove(
+				"bg-white",
+				"pattern-blue",
+				"pattern-red",
+				"pattern-tie",
+				"pattern-unavailable",
+				"text-white",
+			);
+			labelEl.classList.remove("text-[var(--gr)]", "text-white");
+
+			if (!round.comparable) {
+				chip.classList.add("pattern-unavailable", "text-white");
+				labelEl.classList.add("text-white");
+				labelEl.textContent = "— SIN DATO COMPARABLE";
+				chip.setAttribute("aria-label", `Ronda ${index + 1}, ${round.indicator.title}: sin dato comparable`);
+				return;
+			}
+
+			if (round.winner === "blue") {
+				chip.classList.add("pattern-blue", "text-white");
+				labelEl.classList.add("text-white");
+				labelEl.textContent = "◆ AZUL";
+				chip.setAttribute("aria-label", `Ronda ${index + 1}, ${round.indicator.title}: gana Azul (${blue!.shortName})`);
+				return;
+			}
+
+			if (round.winner === "red") {
+				chip.classList.add("pattern-red", "text-white");
+				labelEl.classList.add("text-white");
+				labelEl.textContent = "▲ ROJO";
+				chip.setAttribute("aria-label", `Ronda ${index + 1}, ${round.indicator.title}: gana Rojo (${red!.shortName})`);
+				return;
+			}
+
+			chip.classList.add("pattern-tie", "text-white");
+			labelEl.classList.add("text-white");
+			labelEl.textContent = "= EMPATE";
+			chip.setAttribute("aria-label", `Ronda ${index + 1}, ${round.indicator.title}: empate`);
+		}
 
 		function resetFighters() {
 			resetFighterTweens(blueFighter, redFighter);
@@ -229,13 +388,14 @@ const chips = Array.from({ length: 6 }, (_, i) => i);
 			const bar = s === "blue" ? blueBar : redBar;
 			bar.textContent = text;
 			bar.classList.toggle("bar-loser", loser);
+			bar.classList.toggle("pattern-blue", !loser && s === "blue");
+			bar.classList.toggle("pattern-red", !loser && s === "red");
 			bar.classList.toggle("!text-[var(--ink)]", loser);
 		}
 
-		function updateScore(b: number, r: number) {
-			scoreboard.querySelector('[data-score="blue"]')!.textContent = String(b);
-			scoreboard.querySelector('[data-score="red"]')!.textContent = String(r);
-			const total = rounds.length;
+		function updateScore(b: number, r: number, total: number) {
+			scoreboard.querySelector('[data-score="blue"]')!.textContent = formatPointsLabel(b);
+			scoreboard.querySelector('[data-score="red"]')!.textContent = formatPointsLabel(r);
 			scoreboard.querySelector<HTMLElement>('[data-split="blue"]')!.style.width = `${(b / total) * 100}%`;
 			scoreboard.querySelector<HTMLElement>('[data-split="red"]')!.style.width = `${(r / total) * 100}%`;
 		}
@@ -245,12 +405,16 @@ const chips = Array.from({ length: 6 }, (_, i) => i);
 			return Math.min(Math.round(cardW * 0.34), 105);
 		}
 
-		async function playRound(i: number, round: RoundOutcome, score: { blue: number; red: number }) {
+		async function playRound(i: number, runId: number) {
+			if (skipRequested || runId !== fightRunId) return;
+			// Always read the current round definition in case the user toggled windowMode mid-fight
+			const round = duelResult.rounds[i];
+			const total = duelResult.rounds.length;
 			const { indicator } = round;
 			const num = i + 1;
 			roundBanner.textContent = `ROUND ${num} — ${indicator.title.toUpperCase()}`;
 			roundQuestion.textContent = indicator.question;
-			roundCount.textContent = `ROUND ${num} / ${rounds.length}`;
+			roundCount.textContent = `ROUND ${num} / ${total}`;
 			roundTitle.textContent = indicator.title;
 			roundHint.textContent = indicator.hint;
 			roundResult.textContent = "";
@@ -259,243 +423,541 @@ const chips = Array.from({ length: 6 }, (_, i) => i);
 			setBarMeta("blue", "");
 			setBarMeta("red", "");
 			await sleep(320);
+			if (skipRequested || runId !== fightRunId) return;
 
-			const bVal = round.blueValue ?? 0;
-			const rVal = round.redValue ?? 0;
+			// Re-read in case windowMode changed during the short sleep
+			const liveRound = duelResult.rounds[i];
+			const bVal = liveRound.blueValue ?? 0;
+			const rVal = liveRound.redValue ?? 0;
 			const max = Math.max(Math.abs(bVal), Math.abs(rVal), 0.0001);
 			const pct = (v: number | null) => (v === null ? 44 : Math.max(42, (Math.abs(v) / max) * 100));
 			setBarMeta(
 				"blue",
-				formatPlainDelta(round.blueValue, indicator, round.blueRecord.status),
-				!round.comparable || round.winner === "red",
+				formatPlainDelta(liveRound.blueValue, indicator, liveRound.blueRecord.status),
+				!liveRound.comparable || liveRound.winner === "red",
 			);
 			setBarMeta(
 				"red",
-				formatPlainDelta(round.redValue, indicator, round.redRecord.status),
-				!round.comparable || round.winner === "blue",
+				formatPlainDelta(liveRound.redValue, indicator, liveRound.redRecord.status),
+				!liveRound.comparable || liveRound.winner === "blue",
 			);
-			await animateBars(blueBar, redBar, pct(round.blueValue), pct(round.redValue));
+			await animateBars(blueBar, redBar, pct(liveRound.blueValue), pct(liveRound.redValue));
+			if (skipRequested || runId !== fightRunId) return;
 
-			roundResult.textContent = !round.comparable
-				? "Sin corte oficial comparable"
-				: round.winner === "tie"
+			roundResult.textContent = !liveRound.comparable
+				? "Sin dato comparable"
+				: liveRound.winner === "tie"
 					? "Empate en este round"
-					: `Gana ${sides[round.winner].shortName} este round`;
+					: `Gana ${sides[liveRound.winner].shortName} este round`;
 			await sleep(620);
+			if (skipRequested || runId !== fightRunId) return;
 
 			await animateRoundClash({
 				arena,
 				blueEl: blueFighter,
 				redEl: redFighter,
 				burstEl: burst,
-				winSide: round.winner,
-				winStamp: round.winner === "tie" ? null : q(`[data-stamp="${round.winner}"]`),
+				winSide: liveRound.winner,
+				winStamp: liveRound.winner === "tie" ? null : q(`[data-stamp="${liveRound.winner}"]`),
 				loseStars:
-					round.winner === "tie"
+					liveRound.winner === "tie"
 						? null
-						: q(`[data-stars="${round.winner === "blue" ? "red" : "blue"}"]`),
+						: q(`[data-stars="${liveRound.winner === "blue" ? "red" : "blue"}"]`),
 				lungeDist: lungeDistance(),
 			});
+			if (skipRequested || runId !== fightRunId) return;
 
-			if (round.winner !== "tie") {
-				score[round.winner] += 1;
-			}
-
-			const chip = q(`[data-chip="${i}"]`);
-			chip.classList.remove("bg-white");
-			chip.classList.add(
-				round.winner === "blue"
-					? "bg-[var(--blue)]"
-					: round.winner === "red"
-						? "bg-[var(--red)]"
-						: "bg-[var(--gr)]",
-				"text-white",
-			);
-			updateScore(score.blue, score.red);
+			playedCount = i + 1;
+			const partialTally = tallyDuel(duelResult.rounds.slice(0, playedCount));
+			updateChip(i, liveRound);
+			updateScore(partialTally.blue, partialTally.red, total);
 			scoreboard.querySelector("[data-score-status]")!.textContent =
-				score.blue === score.red
+				partialTally.blue === partialTally.red
 					? "EMPATE"
-					: `VA GANANDO ${sides[score.blue > score.red ? "blue" : "red"].shortName.toUpperCase()}`;
+					: `VA GANANDO ${sides[partialTally.blue > partialTally.red ? "blue" : "red"].shortName.toUpperCase()}`;
 
-			await sleep(1300);
+			await sleep(1100);
 			resetFighters();
-			await sleep(220);
+			await sleep(200);
 		}
 
-		function showVerdict(finalScore: { blue: number; red: number }) {
-			const { winner } = tallyDuel(rounds);
-			scoreboard.querySelector("[data-score-status]")!.textContent = "VEREDICTO FINAL";
+		function buildVerdictRoundCard(r: RoundOutcome): string {
+			const bText = formatPlainDelta(r.blueValue, r.indicator, r.blueRecord.status);
+			const rText = formatPlainDelta(r.redValue, r.indicator, r.redRecord.status);
+			const bStatus = getDataStatusMeta(r.blueRecord.status);
+			const rStatus = getDataStatusMeta(r.redRecord.status);
+			const comparisonLine = buildRoundComparisonLine(r, blue!, red!);
 
-			// Replace the ring stage with the focused championship poster verdict
+			const latestIso =
+				r.blueRecord.cutoffDate >= r.redRecord.cutoffDate
+					? r.blueRecord.cutoffDate
+					: r.redRecord.cutoffDate;
+			const cutoffLabel = formatCutoffDate(latestIso);
+
+			const badgeClass =
+				r.winner === "blue"
+					? "pattern-blue text-white"
+					: r.winner === "red"
+						? "pattern-red text-white"
+						: r.comparable
+							? "pattern-tie text-white"
+							: "pattern-unavailable text-white";
+
+			const badgeLabel =
+				r.winner === "blue"
+					? `◆ Ganó ${blue!.shortName}`
+					: r.winner === "red"
+						? `▲ Ganó ${red!.shortName}`
+						: r.comparable
+							? "= Empate"
+							: "— Sin dato comparable";
+
+			return `
+				<article data-verdict-card class="poster-box-sm flex flex-col justify-between !bg-white p-4 text-left">
+					<div>
+						<div class="flex items-start justify-between gap-2 border-b border-[var(--ink)]/15 pb-2.5">
+							<div class="min-w-0">
+								<h4 class="font-display text-lg leading-tight text-[var(--ink)] uppercase">${escapeHtml(r.indicator.title)}</h4>
+								<p class="mt-0.5 font-sans text-xs font-semibold text-[var(--gr)]">${escapeHtml(r.indicator.question)}</p>
+							</div>
+							<span class="poster-badge shrink-0 px-2 py-0.5 text-[11px] ${badgeClass}">${escapeHtml(badgeLabel)}</span>
+						</div>
+
+						<!-- Both contenders: clean side-by-side ledger without nested heavy boxes -->
+						<div class="mt-3 grid grid-cols-2 divide-x divide-[var(--ink)]/15">
+							<div class="pr-2.5">
+								<p class="font-sans text-[11px] font-extrabold tracking-wide text-[var(--blue)] uppercase">◆ ${escapeHtml(blue!.shortName)}</p>
+								<p class="mt-1 font-display text-xl leading-none tabular-nums text-[var(--ink)]">${escapeHtml(bText)}</p>
+								${r.blueRecord.status !== "verified" ? `<p class="mt-1 font-sans text-[11px] font-semibold text-[var(--gr)]">${escapeHtml(r.blueRecord.status === "provisional" ? "En curso" : r.blueRecord.status === "methodology-break" ? "Serie unida" : "Sin dato")}</p>` : ""}
+							</div>
+
+							<div class="pl-2.5">
+								<p class="font-sans text-[11px] font-extrabold tracking-wide text-[var(--red-ink)] uppercase">▲ ${escapeHtml(red!.shortName)}</p>
+								<p class="mt-1 font-display text-xl leading-none tabular-nums text-[var(--ink)]">${escapeHtml(rText)}</p>
+								${r.redRecord.status !== "verified" ? `<p class="mt-1 font-sans text-[11px] font-semibold text-[var(--gr)]">${escapeHtml(r.redRecord.status === "provisional" ? "En curso" : r.redRecord.status === "methodology-break" ? "Serie unida" : "Sin dato")}</p>` : ""}
+							</div>
+						</div>
+
+						<!-- Single concise comparison line (<= 12 words, explains both contenders) -->
+						<p class="mt-3 font-sans text-[13px] leading-snug font-semibold text-[var(--ink)]/90">
+							${escapeHtml(comparisonLine)}
+						</p>
+					</div>
+
+					<div class="mt-3 flex items-center justify-between gap-2 border-t border-[var(--ink)]/15 pt-2">
+						<span class="font-sans text-xs font-semibold text-[var(--gr)]">
+							Corte: ${escapeHtml(cutoffLabel)}
+						</span>
+						<button
+							type="button"
+							data-open-source="${escapeHtml(r.indicator.id)}"
+							aria-label="Fuente de ${escapeHtml(r.indicator.title)}"
+							class="inline-flex min-h-[44px] items-center px-2 font-sans text-xs font-extrabold tracking-wider text-[var(--ink)] uppercase underline decoration-2 underline-offset-4 hover:text-[var(--blue)]"
+						>
+							Fuente
+						</button>
+					</div>
+				</article>`;
+		}
+
+		function dispatchVerdictReady() {
+			const sharePath = buildDuelUrl({
+				blue: blue!.slug,
+				red: red!.slug,
+				rounds: selectedIds,
+				windowMode,
+				comparisonMode,
+				autoFillComparable,
+			});
+			const shareUrl = new URL(sharePath, location.origin).toString();
+			const detail: VerdictReadyDetail = {
+				blue: blue!,
+				red: red!,
+				rounds: duelResult.rounds,
+				tally: duelResult.tally,
+				windowMode,
+				isProvisional: duelResult.isProvisional,
+				shareUrl,
+			};
+			window.dispatchEvent(new CustomEvent<VerdictReadyDetail>("duel:verdict-ready", { detail }));
+		}
+
+		function showVerdict(animate = true) {
+			verdictRendered = true;
+			skipBtn.classList.add("hidden");
+			scoreboard.classList.add("hidden");
+			root!.classList.remove("pb-36");
+			root!.classList.add("pb-12");
+
+			const { rounds, tally, isProvisional } = duelResult;
+			const { winner, comparableRounds } = tally;
+			const finalScore = { blue: tally.blue, red: tally.red };
+
+			scoreboard.querySelector("[data-score-status]")!.textContent = isProvisional
+				? "VEREDICTO PROVISIONAL"
+				: "VEREDICTO FINAL";
+
+			// Ensure all 6 chips & bottom scoreboard reflect the active windowMode
+			rounds.forEach((r, idx) => updateChip(idx, r));
+			updateScore(finalScore.blue, finalScore.red, rounds.length);
+
 			arena.classList.add("hidden");
 
-			function renderSourceFooter(r: RoundOutcome, focusSide: "blue" | "red") {
-				const rec = focusSide === "blue" ? r.blueRecord : r.redRecord;
-				const statusTag =
-					rec.status === "methodology-break"
-						? `<span class="ml-1.5 inline-block border border-[var(--ink)] bg-[var(--paper)] px-1 text-[10px] font-extrabold text-[var(--ink)] uppercase">Empalme</span>`
-						: rec.status === "unavailable"
-							? `<span class="ml-1.5 inline-block border border-[var(--ink)] bg-[var(--cream)] px-1 text-[10px] font-extrabold text-[var(--gr)] uppercase">Sin dato</span>`
-							: "";
-				return `
-					<div class="mt-2 border-t border-[var(--ink)]/15 pt-1.5 font-sans text-[11px] leading-snug font-bold text-[var(--gr)]">
-						<p>
-							Fuente: <a href="${rec.sourceUrl}" target="_blank" rel="noopener noreferrer" class="text-[var(--blue)] underline hover:text-[var(--red)]">${rec.institution} — ${rec.seriesName}</a>
-							· Corte: ${rec.cutoffDate}${statusTag}
-						</p>
-						${rec.methodologyNote ? `<p class="mt-0.5 text-[10px] font-semibold text-[var(--ink)]/75">${rec.methodologyNote}</p>` : ""}
-					</div>`;
-			}
+			const blueAvatar = getChampionAvatarSrc(blue!);
+			const redAvatar = getChampionAvatarSrc(red!);
+			const windowSummary =
+				windowMode === "equal-window"
+					? `Mismo tiempo de gobierno (~${ONGOING_WINDOW_DAYS} días iniciales)`
+					: "Balance completo del periodo";
+			const provisionalBanner = isProvisional
+				? `<p class="poster-badge bg-[var(--paper)] px-2.5 py-1 text-xs font-extrabold text-[var(--ink)]">⏳ Resultado provisional: gobierno en curso</p>`
+				: "";
+
+			const allRoundCards = rounds.map(buildVerdictRoundCard).join("");
 
 			if (winner === "tie") {
-				const tieCards = rounds
-					.map((r) => {
-						const bText = formatPlainDelta(r.blueValue, r.indicator, r.blueRecord.status);
-						const rText = formatPlainDelta(r.redValue, r.indicator, r.redRecord.status);
-						return `
-						<article data-verdict-card class="poster-box-sm flex flex-col justify-between !bg-white p-4 text-left">
-							<div>
-								<div class="flex items-start justify-between gap-2 border-b-2 border-dashed border-[var(--ink)] pb-2">
-									<div>
-										<h3 class="font-display text-lg leading-tight text-[var(--ink)] uppercase">${r.indicator.title}</h3>
-										<p class="font-sans text-xs font-bold text-[var(--gr)]">${r.indicator.question}</p>
-									</div>
-									<span class="poster-badge shrink-0 bg-[var(--gr)] px-2 py-1 text-xs text-white">${r.comparable ? "Empate" : "Sin corte"}</span>
+				const uncomparableCount = rounds.length - comparableRounds;
+				const tieSubtitle =
+					uncomparableCount > 0
+						? `${blue!.name} y ${red!.name} empataron a ${formatPointsLabel(finalScore.blue)} (${comparableRounds} de ${rounds.length} rondas con corte oficial comparable).`
+						: `${blue!.name} y ${red!.name} empataron a ${formatPointsLabel(finalScore.blue)} en las ${rounds.length} rondas evaluadas.`;
+
+				verdictHeroEl.innerHTML = `
+					<!-- Top Tie Banner -->
+					<div class="flex flex-wrap items-center justify-between gap-2 border-b-[3px] border-[var(--ink)] bg-[var(--ink)] px-4 py-2 text-[var(--paper)] sm:px-6">
+						<p class="poster-kicker">★ VEREDICTO FINAL · EMPATE TÉCNICO ★</p>
+						<p class="font-display text-sm tracking-wide sm:text-base">${formatPointsLabel(finalScore.blue)} — ${formatPointsLabel(finalScore.red)} · ${comparableRounds} DE ${rounds.length} COMPARABLES</p>
+					</div>
+
+					<!-- Dual Face-Off Stage (Preserved Tie Layout + Uniform Avatars) -->
+					<div class="relative overflow-hidden border-b-[3px] border-[var(--ink)] bg-gradient-to-r from-[var(--blue)]/18 via-[var(--paper)] to-[var(--red)]/18 px-4 pt-6 pb-0 text-center">
+						<div class="relative z-10 mx-auto max-w-3xl">
+							<div class="grid grid-cols-[1fr_auto_1fr] items-end gap-2 sm:gap-6">
+								<div class="flex h-48 items-end justify-center sm:h-64">
+									<img
+										data-verdict-hero
+										src="${blueAvatar}"
+										alt="${escapeHtml(blue!.name)}"
+										decoding="async"
+										class="h-full w-auto max-w-full select-none object-contain object-bottom"
+									/>
 								</div>
-								<p class="mt-2 font-sans text-sm font-bold text-[var(--ink)]">
-									${blue!.shortName}: ${bText} · ${red!.shortName}: ${rText}
+								<div class="vs-badge self-center font-display text-3xl text-[var(--red)] select-none sm:text-5xl">
+									VS
+								</div>
+								<div class="flex h-48 items-end justify-center sm:h-64">
+									<img
+										data-verdict-hero
+										src="${redAvatar}"
+										alt="${escapeHtml(red!.name)}"
+										decoding="async"
+										class="h-full w-auto max-w-full select-none object-contain object-bottom"
+									/>
+								</div>
+							</div>
+
+							<!-- Overlapping Tie Nameplate -->
+							<div data-verdict-plate class="poster-box relative z-20 mx-auto -mt-5 mb-6 max-w-2xl overflow-hidden px-5 py-4 sm:px-7 sm:py-5">
+								<div class="-mx-5 -mt-4 mb-3 grid h-2 grid-cols-2 border-b-2 border-[var(--ink)] sm:-mx-7 sm:-mt-5" aria-hidden="true">
+									<span class="bg-[var(--blue)]"></span>
+									<span class="bg-[var(--red)]"></span>
+								</div>
+								<h2 class="poster-title poster-title-shadow inline-block text-3xl tabular-nums sm:text-5xl">
+									Empate ${finalScore.blue} a ${finalScore.red}
+								</h2>
+								<p class="mx-auto mt-2.5 max-w-lg text-balance font-sans text-sm leading-snug font-bold text-[var(--ink)]/90 sm:text-base">
+									${escapeHtml(tieSubtitle)}
+								</p>
+								<div class="mt-3.5 flex flex-wrap items-center justify-center gap-2 border-t border-[var(--ink)]/15 pt-3">
+									<span class="poster-badge pattern-blue px-2.5 py-1 text-xs text-white">◆ ${escapeHtml(blue!.shortName)} (${escapeHtml(blue!.period)})</span>
+									<span class="poster-badge pattern-red px-2.5 py-1 text-xs text-white">▲ ${escapeHtml(red!.shortName)} (${escapeHtml(red!.period)})</span>
+									${provisionalBanner}
+								</div>
+							</div>
+						</div>
+					</div>`;
+
+				verdictBreakdownEl.innerHTML = `
+					<!-- Round-by-Round Breakdown (ALL 6 rounds) -->
+					<div class="bg-[var(--cream)] p-4 sm:p-6">
+						<div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+							<div>
+								<h3 class="font-display text-xl text-[var(--ink)] uppercase sm:text-2xl">
+									Balance ronda por ronda
+								</h3>
+								<p class="poster-kicker text-[var(--gr)]">
+									${escapeHtml(windowSummary)} · ${rounds.length} frentes oficiales evaluados
 								</p>
 							</div>
-							${renderSourceFooter(r, "blue")}
-						</article>`;
-					})
-					.join("");
-
-				verdictEl.innerHTML = `
-					<div class="border-b-[3px] border-[var(--ink)] bg-[var(--ink)] px-4 py-2 text-center text-[var(--paper)]">
-						<p class="poster-kicker">★ VEREDICTO FINAL · EMPATE TÉCNICO ★</p>
-					</div>
-					<div class="p-6 text-center sm:p-10">
-						<h2 class="poster-title poster-title-shadow inline-block text-4xl sm:text-6xl">
-							Empate ${finalScore.blue} a ${finalScore.red}
-						</h2>
-						<p class="mx-auto mt-3 max-w-xl font-sans text-lg font-bold text-[var(--ink)]">
-							${blue!.name} y ${red!.name} ganaron ${finalScore.blue} rounds cada uno en las seis rondas evaluadas.
-						</p>
-						<div class="mt-6 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-							${tieCards}
 						</div>
-						<div class="mt-6 flex justify-center">
-							<a href="/" class="poster-btn poster-btn-primary px-6 py-3 text-base sm:text-lg">
+
+						<div class="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+							${allRoundCards}
+						</div>
+
+						<div class="mt-5 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+							<a href="/" class="poster-btn poster-btn-primary min-h-[44px] w-full px-6 py-3 text-base sm:w-auto sm:text-lg">
 								← ELEGIR OTROS PRESIDENTES
 							</a>
+							<button
+								type="button"
+								data-replay-duel
+								class="poster-btn poster-btn-secondary min-h-[44px] w-full px-5 py-3 text-base sm:w-auto sm:text-lg"
+							>
+								↻ VER PELEA DE NUEVO
+							</button>
 						</div>
 					</div>`;
 			} else {
 				const w = sides[winner];
 				const rival = sides[winner === "blue" ? "red" : "blue"];
-				const wonRounds = rounds.filter((r) => r.winner === winner);
-				const cornerColor = winner === "blue" ? "bg-[var(--blue)]" : "bg-[var(--red)]";
-				const sunburst = winner === "blue" ? "ring-sunburst-blue" : "ring-sunburst-red";
-				const wonScore = Math.max(finalScore.blue, finalScore.red);
-				const lostScore = Math.min(finalScore.blue, finalScore.red);
-				const championImg = w.winAvatarSrc ?? w.avatarSrc ?? w.portraitSrc;
+				const wonScore = winner === "blue" ? finalScore.blue : finalScore.red;
+				const lostScore = winner === "blue" ? finalScore.red : finalScore.blue;
+				const cornerPattern = winner === "blue" ? "pattern-blue" : "pattern-red";
+				const cornerIcon = winner === "blue" ? "◆" : "▲";
+				const championImg = getChampionAvatarSrc(w);
 
-				const reasonCards = wonRounds
-					.map((r) => {
-						const mine = winner === "blue" ? r.blueValue : r.redValue;
-						const theirs = winner === "blue" ? r.redValue : r.blueValue;
-						const myStatus = winner === "blue" ? r.blueRecord.status : r.redRecord.status;
-						const theirStatus = winner === "blue" ? r.redRecord.status : r.blueRecord.status;
-						const explanation = getRoundContext(w.slug, r.indicator.id, r);
-						return `
-						<article data-verdict-card class="poster-box-sm flex flex-col justify-between !bg-white p-4">
-							<div>
-								<div class="flex items-start justify-between gap-2 border-b-2 border-dashed border-[var(--ink)] pb-2">
-									<div>
-										<h3 class="font-display text-lg leading-tight text-[var(--ink)] uppercase">${r.indicator.title}</h3>
-										<p class="font-sans text-xs font-bold text-[var(--gr)]">${r.indicator.question}</p>
-									</div>
-									<span class="poster-badge shrink-0 ${cornerColor} px-2 py-1 text-xs text-white">${formatPlainDelta(mine, r.indicator, myStatus)}</span>
-								</div>
-								<p class="mt-2.5 font-sans text-base leading-snug font-bold text-[var(--ink)]">
-									${explanation}
-								</p>
-							</div>
-							<div>
-								<p class="mt-3 border-t border-[var(--ink)]/20 pt-1.5 font-sans text-xs font-extrabold text-[var(--gr)] uppercase">
-									Frente a ${rival.shortName}: ${formatPlainDelta(theirs, r.indicator, theirStatus)}
-								</p>
-								${renderSourceFooter(r, winner)}
-							</div>
-						</article>`;
-					})
-					.join("");
-
-				verdictEl.innerHTML = `
+				verdictHeroEl.innerHTML = `
 					<!-- Top Championship Banner -->
 					<div class="flex flex-wrap items-center justify-between gap-2 border-b-[3px] border-[var(--ink)] bg-[var(--ink)] px-4 py-2 text-[var(--paper)] sm:px-6">
 						<p class="poster-kicker">★ GANADOR DEL DUELO · VEREDICTO FINAL ★</p>
-						<p class="font-display text-sm tracking-wide sm:text-base">${wonScore} — ${lostScore} FRENTE A ${rival.shortName.toUpperCase()}</p>
+						<p class="font-display text-sm tracking-wide sm:text-base">${formatPointsLabel(wonScore)} — ${formatPointsLabel(lostScore)} FRENTE A ${escapeHtml(rival.shortName.toUpperCase())}</p>
 					</div>
 
-					<!-- Heroic Victory Stage (Showcases Fist-Raised Presidential Sash Avatar) -->
-					<div class="relative overflow-hidden border-b-[3px] border-[var(--ink)] ${sunburst} px-4 pt-6 pb-0 text-center">
+					<!-- Uniform Heroic Victory Stage (Identical arms-crossed pose + golden sunburst + laurel sash for all 12 mandates) -->
+					<div class="relative overflow-hidden border-b-[3px] border-[var(--ink)] ring-sunburst-gold px-4 pt-6 pb-0 text-center">
 						<div class="relative z-10 mx-auto flex max-w-2xl flex-col items-center">
-							<div class="relative flex h-64 w-full items-end justify-center sm:h-80 md:h-96">
+							<!-- Uniform Championship Laurel Frame -->
+							<div class="mb-2 inline-flex items-center gap-2 border-[3px] border-[var(--ink)] bg-[var(--ink)] px-3 py-1 font-display text-xs tracking-wider text-[var(--paper)] uppercase shadow-[3px_3px_0_var(--red)] sm:text-sm">
+								<svg class="h-4 w-4 shrink-0 fill-[var(--paper)]" viewBox="0 0 24 24" aria-hidden="true">
+									<path d="M5 3h14v2h3v4c0 2.76-2.24 5-5 5h-.35A5.01 5.01 0 0 1 13 16.9V19h4v2H7v-2h4v-2.1A5.01 5.01 0 0 1 7.35 14H7c-2.76 0-5-2.24-5-5V5h3V3zm0 4H4v2c0 1.65 1.35 3 3 3h.05A5.03 5.03 0 0 1 7 10V7H5zm14 0h-2v3c0 .69-.02 1.36-.05 2H17c1.65 0 3-1.35 3-3V7h-1z"/>
+								</svg>
+								<span>Campeón del duelo · ${formatPointsLabel(wonScore)} a ${formatPointsLabel(lostScore)}</span>
+							</div>
+
+							<div class="relative flex h-60 w-full items-end justify-center sm:h-76 md:h-88">
 								<img
 									data-verdict-hero
 									src="${championImg}"
-									alt="${w.name} celebrando la victoria"
+									alt="${escapeHtml(w.name)} — campeón del duelo"
+									decoding="async"
 									class="fighter-winner relative z-10 h-full w-auto max-w-full select-none object-contain object-bottom"
 								/>
 							</div>
 
-							<!-- Overlapping Championship Nameplate -->
-							<div data-verdict-plate class="poster-box relative z-20 -mt-5 mb-5 w-full max-w-xl px-4 py-3 sm:px-6">
+							<!-- Overlapping Championship Nameplate + Uniform Presidential Sash -->
+							<div data-verdict-plate class="poster-box relative z-20 -mt-5 mb-6 w-full max-w-xl overflow-hidden px-5 py-4 sm:px-7 sm:py-5">
+								<div class="champion-sash -mx-5 -mt-4 mb-3 h-2.5 sm:-mx-7 sm:-mt-5" aria-hidden="true"></div>
 								<h2 class="poster-title poster-title-shadow inline-block text-3xl sm:text-5xl">
-									¡Gana ${w.name}!
+									¡Gana ${escapeHtml(w.name)}!
 								</h2>
-								<div class="mt-2 flex flex-wrap items-center justify-center gap-2">
-									<span class="poster-badge ${cornerColor} px-2.5 py-1 text-xs text-white">${w.period}</span>
-									<span class="poster-pill">Llegó al poder con: ${w.party}</span>
+								<div class="mt-3 flex flex-wrap items-center justify-center gap-2 border-t border-[var(--ink)]/15 pt-3">
+									<span class="poster-badge ${cornerPattern} px-2.5 py-1 text-xs text-white">${cornerIcon} ${escapeHtml(w.period)}</span>
+									<span class="poster-pill">Llegó al poder con: ${escapeHtml(w.party)}</span>
+									${provisionalBanner}
 								</div>
 							</div>
 						</div>
-					</div>
+					</div>`;
 
-					<!-- Plain-Language Breakdown: Why they won -->
+				verdictBreakdownEl.innerHTML = `
+					<!-- Plain-Language Breakdown: ALL 6 evaluated rounds (both contenders) -->
 					<div class="bg-[var(--cream)] p-4 sm:p-6">
 						<div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-							<h3 class="font-display text-xl text-[var(--ink)] uppercase sm:text-2xl">
-								¿Por qué ganó ${w.shortName}?
-							</h3>
+							<div>
+								<h3 class="font-display text-xl text-[var(--ink)] uppercase sm:text-2xl">
+									Marcador completo: las ${rounds.length} rondas
+								</h3>
+								<p class="poster-kicker text-[var(--gr)]">
+									${escapeHtml(windowSummary)} · ${comparableRounds} de ${rounds.length} comparables
+								</p>
+							</div>
 							<p class="poster-kicker text-[var(--gr)]">
-								${wonRounds.length} de 6 frentes ganados frente a ${rival.shortName}
+								${escapeHtml(w.shortName)} (${formatPointsLabel(wonScore)}) vs ${escapeHtml(rival.shortName)} (${formatPointsLabel(lostScore)})
 							</p>
 						</div>
 
 						<div class="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-							${reasonCards}
+							${allRoundCards}
 						</div>
 
-						${
-							IS_DEMO_DATA
-								? '<p class="mt-4 font-sans text-xs font-bold text-[var(--gr)]">Nota: cifras y explicaciones de demostración — pendientes de validación con fuentes oficiales (DANE, BanRep, MinHacienda, Medicina Legal).</p>'
-								: ""
-						}
-
-						<div class="mt-5 flex justify-center sm:justify-start">
-							<a href="/" class="poster-btn poster-btn-primary px-6 py-3 text-base sm:text-lg">
+						<div class="mt-5 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+							<a href="/" class="poster-btn poster-btn-primary min-h-[44px] w-full px-6 py-3 text-base sm:w-auto sm:text-lg">
 								← ELEGIR OTROS PRESIDENTES
 							</a>
+							<button
+								type="button"
+								data-replay-duel
+								class="poster-btn poster-btn-secondary min-h-[44px] w-full px-5 py-3 text-base sm:w-auto sm:text-lg"
+							>
+								↻ VER PELEA DE NUEVO
+							</button>
 						</div>
 					</div>`;
 			}
 
 			verdictEl.classList.remove("hidden");
-			animateVerdictEntrance(verdictEl);
-			verdictEl.focus({ preventScroll: true });
+			if (animate) {
+				animateVerdictEntrance(verdictEl);
+				verdictEl.focus({ preventScroll: true });
+			}
+			dispatchVerdictReady();
+		}
+
+		// Delegate "Fuente" and "Ver pelea de nuevo" button clicks inside the verdict breakdown
+		verdictBreakdownEl.addEventListener("click", (event) => {
+			const replayBtn = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>(
+				"[data-replay-duel]",
+			);
+			if (replayBtn) {
+				void runFightSequence();
+				return;
+			}
+
+			const target = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>("[data-open-source]");
+			if (!target) return;
+			const indId = target.dataset.openSource as IndicatorId | undefined;
+			const round = duelResult.rounds.find((r) => r.indicator.id === indId);
+			if (!round) return;
+
+			const windowLabel =
+				windowMode === "equal-window"
+					? `Mismo tiempo de gobierno (~${ONGOING_WINDOW_DAYS} días)`
+					: "Mandato completo";
+
+			window.dispatchEvent(
+				new CustomEvent("duelo:open-source", {
+					detail: {
+						indicatorTitle: round.indicator.title,
+						indicatorQuestion: round.indicator.question,
+						windowLabel,
+						blue: {
+							mandateName: blue!.name,
+							period: blue!.period,
+							deltaText: formatPlainDelta(round.blueValue, round.indicator, round.blueRecord.status),
+							institution: round.blueRecord.institution,
+							seriesName: round.blueRecord.seriesName,
+							sourceUrl: round.blueRecord.sourceUrl,
+							cutoffDate: round.blueRecord.cutoffDate,
+							cutoffBasis: round.blueRecord.cutoffBasis,
+							status: round.blueRecord.status,
+							methodologyNote: round.blueRecord.methodologyNote,
+							explanation: round.blueRecord.explanation,
+						},
+						red: {
+							mandateName: red!.name,
+							period: red!.period,
+							deltaText: formatPlainDelta(round.redValue, round.indicator, round.redRecord.status),
+							institution: round.redRecord.institution,
+							seriesName: round.redRecord.seriesName,
+							sourceUrl: round.redRecord.sourceUrl,
+							cutoffDate: round.redRecord.cutoffDate,
+							cutoffBasis: round.redRecord.cutoffBasis,
+							status: round.redRecord.status,
+							methodologyNote: round.redRecord.methodologyNote,
+							explanation: round.redRecord.explanation,
+						},
+					},
+				}),
+			);
+		});
+
+		function refreshDuelEvaluation() {
+			duelResult = evaluateDuelWithMeta(blue!.slug, red!.slug, selectedIds, windowMode, {
+				autoFillComparable,
+				comparisonMode,
+			});
+			syncToggleButtonState();
+
+			const nextUrl = buildDuelUrl({
+				blue: blue!.slug,
+				red: red!.slug,
+				rounds: selectedIds,
+				windowMode,
+				comparisonMode,
+				autoFillComparable,
+			});
+			history.replaceState(null, "", nextUrl);
+
+			if (verdictRendered) {
+				showVerdict(false);
+			} else {
+				for (let idx = 0; idx < playedCount; idx++) {
+					updateChip(idx, duelResult.rounds[idx]);
+				}
+				const partialTally = tallyDuel(duelResult.rounds.slice(0, playedCount));
+				updateScore(partialTally.blue, partialTally.red, duelResult.rounds.length);
+				if (playedCount > 0) {
+					scoreboard.querySelector("[data-score-status]")!.textContent =
+						partialTally.blue === partialTally.red
+							? "EMPATE"
+							: `VA GANANDO ${sides[partialTally.blue > partialTally.red ? "blue" : "red"].shortName.toUpperCase()}`;
+				}
+			}
+		}
+
+		windowToggleBtn.addEventListener("click", () => {
+			windowMode = windowMode === "equal-window" ? "full" : "equal-window";
+			refreshDuelEvaluation();
+		});
+
+		autoFillToggleBtn.addEventListener("click", () => {
+			autoFillComparable = !autoFillComparable;
+			refreshDuelEvaluation();
+		});
+
+		eraToggleBtn.addEventListener("click", () => {
+			comparisonMode = comparisonMode === "era-normalized" ? "raw" : "era-normalized";
+			refreshDuelEvaluation();
+		});
+
+		skipBtn.addEventListener("click", () => {
+			if (verdictRendered) return;
+			skipRequested = true;
+			fightRunId += 1;
+			resetFighters();
+			showVerdict(true);
+		});
+
+		async function runFightSequence() {
+			const runId = ++fightRunId;
+			skipRequested = false;
+			verdictRendered = false;
+			playedCount = 0;
+
+			verdictEl.classList.add("hidden");
+			arena.classList.remove("hidden");
+			skipBtn.classList.remove("hidden");
+			scoreboard.classList.remove("hidden");
+			root!.classList.add("pb-36");
+			root!.classList.remove("pb-12");
+
+			resetFighters();
+			for (let idx = 0; idx < duelResult.rounds.length; idx++) {
+				const chip = q(`[data-chip="${idx}"]`);
+				const labelEl = chip.querySelector<HTMLElement>(".round-chip-label")!;
+				chip.classList.remove(
+					"bg-white",
+					"pattern-blue",
+					"pattern-red",
+					"pattern-tie",
+					"pattern-unavailable",
+					"text-white",
+				);
+				labelEl.classList.remove("text-white");
+				labelEl.classList.add("text-[var(--gr)]");
+				labelEl.textContent = "—";
+				chip.setAttribute("aria-label", `Ronda ${idx + 1}: pendiente`);
+			}
+			updateScore(0, 0, duelResult.rounds.length);
+			scoreboard.querySelector("[data-score-status]")!.textContent = "RONDAS GANADAS";
+
+			for (let i = 0; i < duelResult.rounds.length; i++) {
+				if (skipRequested || runId !== fightRunId) return;
+				await playRound(i, runId);
+			}
+			if (skipRequested || runId !== fightRunId) return;
+			showVerdict(true);
 		}
 
 		async function openCurtainAndStart() {
@@ -506,12 +968,7 @@ const chips = Array.from({ length: 6 }, (_, i) => i);
 			} catch {}
 
 			await playCurtainOpen(curtain, fromHomeCurtain);
-
-			const score = { blue: 0, red: 0 };
-			for (let i = 0; i < rounds.length; i++) {
-				await playRound(i, rounds[i], score);
-			}
-			showVerdict(score);
+			await runFightSequence();
 		}
 
 		openCurtainAndStart();

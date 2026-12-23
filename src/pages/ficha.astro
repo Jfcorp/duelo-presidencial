@@ -1,0 +1,159 @@
+---
+import Layout from "../layouts/Layout.astro";
+import MandateSheet from "../components/mandate/MandateSheet.astro";
+import AnnualTimelineChart from "../components/mandate/AnnualTimelineChart.astro";
+import { MANDATES } from "../data/mandates";
+
+const defaultSlug = "petro-2022";
+---
+
+<Layout
+	title="Ficha de gobierno — Duelo Presidencial"
+	description="Consulta la ficha individual de cada gobierno en Colombia: cifras clave recibió vs entregó, trivia Adivina antes de ver y línea anual años 1 a 4."
+	canonicalPath="/ficha/"
+	activeNav="ficha"
+>
+	<section
+		class="mx-auto w-full max-w-[1040px] px-4 pt-6 pb-12 sm:px-6 sm:pt-8"
+		aria-labelledby="ficha-title"
+		data-ficha-root
+	>
+		<header class="mb-7 text-center">
+			<p class="inline-flex items-center gap-1.5 border-2 border-[var(--ink)] bg-[var(--cream)] px-3 py-1 font-sans text-xs font-extrabold tracking-[0.12em] text-[var(--ink)] uppercase shadow-[2px_2px_0_var(--ink)]">
+				RADIOGRAFÍA DE UN SOLO MANDATO
+			</p>
+			<div class="mt-2.5">
+				<h1
+					id="ficha-title"
+					class="poster-title poster-title-shadow inline-block text-[clamp(38px,7.5vw,68px)]"
+				>
+					Ficha de gobierno
+				</h1>
+			</div>
+			<p class="poster-subtitle mx-auto mt-2.5 max-w-[48ch] text-balance text-[clamp(18px,2.5vw,23px)]">
+				Recibió vs entregó, año por año y con los choques externos de su periodo.
+			</p>
+		</header>
+
+		<!-- Mandate Selector & Share -->
+		<div class="poster-box-sm mb-6 !bg-white p-4 sm:p-5">
+			<div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+				<div class="min-w-0 flex-1">
+					<label
+						for="ficha-mandate-select"
+						class="block font-display text-base text-[var(--ink)] uppercase sm:text-lg"
+					>
+						Elegir gobierno
+					</label>
+					<select
+						id="ficha-mandate-select"
+						data-ficha-select
+						class="mt-1.5 min-h-[44px] w-full border-[3px] border-[var(--ink)] bg-[var(--cream)] px-3 py-2 font-sans text-base font-extrabold text-[var(--ink)]"
+					>
+						{
+							MANDATES.map((m) => (
+								<option value={m.slug} selected={m.slug === defaultSlug}>
+									{m.name} ({m.period})
+								</option>
+							))
+						}
+					</select>
+				</div>
+
+				<div class="flex flex-wrap items-center gap-2">
+					<button
+						type="button"
+						data-share-ficha
+						class="poster-btn poster-btn-primary min-h-[44px] px-4 py-2 font-sans text-xs font-extrabold sm:text-sm"
+					>
+						Compartir ficha
+					</button>
+				</div>
+			</div>
+
+			<p
+				class="mt-2 min-h-[20px] font-sans text-xs font-extrabold text-[var(--blue)]"
+				data-ficha-share-feedback
+				aria-live="polite"
+			></p>
+		</div>
+
+		<MandateSheet initialSlug={defaultSlug} />
+		<AnnualTimelineChart initialSlug={defaultSlug} />
+	</section>
+</Layout>
+
+<script>
+	import { MANDATES, getMandateBySlug, type MandateSlug } from "../data/mandates";
+
+	const root = document.querySelector<HTMLElement>("[data-ficha-root]");
+	if (root) {
+		const selectEl = root.querySelector<HTMLSelectElement>("[data-ficha-select]")!;
+		const shareBtn = root.querySelector<HTMLButtonElement>("[data-share-ficha]")!;
+		const feedbackEl = root.querySelector<HTMLElement>("[data-ficha-share-feedback]")!;
+
+		const validSlugs = new Set(MANDATES.map((m) => m.slug));
+		const params = new URLSearchParams(window.location.search);
+		const urlSlug = params.get("gobierno") as MandateSlug | null;
+
+		let currentSlug: MandateSlug =
+			urlSlug && validSlugs.has(urlSlug) ? urlSlug : "petro-2022";
+
+		selectEl.value = currentSlug;
+
+		function buildFichaUrl(slug: MandateSlug): string {
+			const next = new URLSearchParams();
+			next.set("gobierno", slug);
+			return `${window.location.pathname}?${next.toString()}`;
+		}
+
+		function applyMandate(slug: MandateSlug) {
+			currentSlug = slug;
+			selectEl.value = slug;
+			history.replaceState(null, "", buildFichaUrl(slug));
+			window.dispatchEvent(
+				new CustomEvent("duelo:mandate-change", { detail: { slug } }),
+			);
+		}
+
+		selectEl.addEventListener("change", () => {
+			const nextSlug = selectEl.value as MandateSlug;
+			if (validSlugs.has(nextSlug)) {
+				feedbackEl.textContent = "";
+				applyMandate(nextSlug);
+			}
+		});
+
+		shareBtn.addEventListener("click", async () => {
+			const mandate = getMandateBySlug(currentSlug);
+			const shareUrl = new URL(buildFichaUrl(currentSlug), window.location.origin).toString();
+			const title = mandate
+				? `Ficha de ${mandate.name} (${mandate.period}) — Duelo Presidencial`
+				: "Ficha de gobierno — Duelo Presidencial";
+
+			if (typeof navigator.share === "function") {
+				try {
+					await navigator.share({
+						title,
+						text: `Mira las cifras oficiales de ${mandate?.name ?? currentSlug} y adivina antes de ver.`,
+						url: shareUrl,
+					});
+					feedbackEl.textContent = "Ficha compartida.";
+					return;
+				} catch (err) {
+					if ((err as { name?: string })?.name === "AbortError") {
+						return;
+					}
+					// Fallback to clipboard
+				}
+			}
+
+			try {
+				await navigator.clipboard.writeText(shareUrl);
+				feedbackEl.textContent = "Enlace de la ficha copiado al portapapeles.";
+			} catch {
+				feedbackEl.textContent = `Copia este enlace: ${shareUrl}`;
+			}
+		});
+	}
+</script>

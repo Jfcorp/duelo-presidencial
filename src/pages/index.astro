@@ -1,13 +1,9 @@
 ---
 import Layout from "../layouts/Layout.astro";
-import TickerBar from "../components/ui/TickerBar.astro";
 import CharacterSelect from "../components/character-select/CharacterSelect.astro";
 import { MANDATES } from "../data/mandates";
 ---
 
-<Layout>
-	<TickerBar />
-	<main>
-		<CharacterSelect mandates={MANDATES} />
-	</main>
+<Layout activeNav="duelo" canonicalPath="/">
+	<CharacterSelect mandates={MANDATES} />
 </Layout>

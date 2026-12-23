@@ -1,0 +1,828 @@
+---
+import Layout from "../layouts/Layout.astro";
+import {
+	INDICATORS,
+	buildDuelUrl,
+	formatCutoffDate,
+	formatPlainDelta,
+	getDataStatusMeta,
+	type DataStatus,
+	type IndicatorDef,
+	type IndicatorId,
+} from "../data/duel";
+import { getIndicatorRanking, type RankedMandate } from "../data/series";
+
+const initialRanking = getIndicatorRanking("inflacion", "full");
+const initialValues = initialRanking.ranked.map((r) => r.value as number);
+const initialMin = initialValues.length ? Math.min(...initialValues) : 0;
+const initialMax = initialValues.length ? Math.max(...initialValues) : 0;
+const initialSpan = initialMax - initialMin;
+const initialDuelHref =
+	initialRanking.ranked.length >= 2
+		? buildDuelUrl({
+				blue: initialRanking.ranked[0].mandate.slug,
+				red: initialRanking.ranked[1].mandate.slug,
+				windowMode: "full",
+			})
+		: null;
+const initialDuelLabel =
+	initialRanking.ranked.length >= 2
+		? `Comparar #1 vs #2 (${initialRanking.ranked[0].mandate.shortName} vs ${initialRanking.ranked[1].mandate.shortName}) →`
+		: null;
+
+function formatRankingReadout(
+	entry: RankedMandate,
+	indicator: IndicatorDef,
+): { headline: string; range: string } {
+	const rec = entry.record;
+	const val = entry.value;
+	if (val === null || rec.status === "unavailable") {
+		return { headline: "Sin dato", range: "No comparable" };
+	}
+
+	const fmt = (n: number, d = 1) => Math.abs(n).toLocaleString("es-CO", { maximumFractionDigits: d });
+	const hasRange = rec.startValue != null && rec.endValue != null;
+	const isZero = Math.abs(val) < 0.05;
+
+	if (indicator.id === "salario_minimo") {
+		return {
+			headline: isZero ? "Sin cambio" : val > 0 ? `Ganó ${fmt(val)}%` : `Perdió ${fmt(val)}%`,
+			range: "en poder de compra",
+		};
+	}
+
+	const headline = formatPlainDelta(val, indicator, rec.status);
+
+	if (indicator.id === "dolar" || indicator.id === "gasolina") {
+		return {
+			headline,
+			range: hasRange
+				? `De $${fmt(rec.startValue!, 0)} a $${fmt(rec.endValue!, 0)}`
+				: indicator.id === "dolar"
+					? "precio del dólar"
+					: "precio por galón",
+		};
+	}
+
+	const pctIds: IndicatorId[] = ["inflacion", "desempleo", "pib", "deuda", "tasa_politica", "pobreza", "ied", "agro"];
+	if (hasRange && pctIds.includes(indicator.id)) {
+		return { headline, range: `De ${fmt(rec.startValue!)}% a ${fmt(rec.endValue!)}%` };
+	}
+
+	if (indicator.id === "seguridad" && hasRange) {
+		return { headline, range: `De ${fmt(rec.startValue!)} a ${fmt(rec.endValue!)} / 100 mil` };
+	}
+
+	if (indicator.id === "educacion" && hasRange) {
+		return { headline, range: `De ${fmt(rec.startValue!, 0)} a ${fmt(rec.endValue!, 0)} PISA` };
+	}
+
+	return { headline, range: "" };
+}
+
+function badgeClasses(status: DataStatus): string {
+	switch (status) {
+		case "verified":
+			return "bg-[var(--ink)] text-white";
+		case "provisional":
+			return "bg-[var(--paper)] text-[var(--ink)]";
+		case "methodology-break":
+			return "bg-[var(--warn-bg)] text-[var(--ink)]";
+		case "unavailable":
+			return "bg-[var(--gr)] text-white";
+	}
+}
+---
+
+<Layout
+	title="Ranking de los 12 — Duelo Presidencial"
+	description="Ordena los 12 mandatos presidenciales de Colombia por inflación, desempleo, seguridad, crecimiento, dólar, deuda y más indicadores oficiales."
+	canonicalPath="/ranking/"
+	activeNav="ranking"
+>
+	<section
+		class="mx-auto w-full max-w-[1040px] px-4 pt-6 pb-12 sm:px-6 sm:pt-8"
+		aria-labelledby="ranking-title"
+		data-ranking-root
+	>
+		<header class="mb-7 text-center">
+			<p class="inline-flex items-center gap-1.5 border-2 border-[var(--ink)] bg-[var(--cream)] px-3 py-1 font-sans text-xs font-extrabold tracking-[0.12em] text-[var(--ink)] uppercase shadow-[2px_2px_0_var(--ink)]">
+				TABLA OFICIAL DE POSICIONES
+			</p>
+			<div class="mt-2.5">
+				<h1
+					id="ranking-title"
+					class="poster-title poster-title-shadow inline-block text-[clamp(38px,7.5vw,68px)]"
+				>
+					Ranking de los 12
+				</h1>
+			</div>
+			<p class="poster-subtitle mx-auto mt-2.5 max-w-[48ch] text-balance text-[clamp(18px,2.5vw,23px)]" data-ranking-question>
+				{initialRanking.indicator.question}
+			</p>
+		</header>
+
+		<!-- Indicator Selector + Window Mode + Share/Source Actions -->
+		<div class="poster-box mb-6 p-4 sm:p-5">
+		    <div class="flex flex-wrap items-center justify-between gap-3 border-b-2 border-dashed border-[var(--ink)] pb-3">
+		      <div>
+		        <h2 class="font-display text-xl text-[var(--ink)] uppercase sm:text-2xl" data-ranking-indicator-title>
+		          {initialRanking.indicator.title}
+		        </h2>
+		        <p class="mt-0.5 font-sans text-sm font-bold text-[var(--gr)]" data-ranking-hint>
+		          {initialRanking.indicator.hint}
+		        </p>
+		      </div>
+		      <div class="flex flex-wrap items-center gap-2">
+		        <button
+		          type="button"
+		          data-window-toggle
+		          aria-pressed="false"
+		          class="poster-btn poster-btn-secondary min-h-[44px] px-3 py-1 font-sans text-xs font-extrabold"
+		        >
+		          <span aria-hidden="true">⏱</span>
+		          <span>Mismo tiempo</span>
+		        </button>
+		        <button
+		          type="button"
+		          data-ranking-source
+		          class="poster-btn poster-btn-secondary min-h-[44px] min-w-[44px] px-3 py-1 font-sans text-xs font-extrabold"
+		        >
+		          Fuente
+		        </button>
+		        <button
+		          type="button"
+		          data-share-ranking
+		          class="poster-btn poster-btn-primary min-h-[44px] px-3 py-1 font-sans text-xs font-extrabold"
+		        >
+		          Compartir
+		        </button>
+		      </div>
+		    </div>
+		    <p
+		      class="mt-2 font-sans text-xs font-extrabold text-[var(--blue)] empty:hidden"
+		      data-share-feedback
+		      aria-live="polite"
+		    ></p>
+		    <div class="mt-3 sm:hidden">
+		      <label for="ranking-indicator-select" class="sr-only">
+		        Seleccionar indicador del ranking
+		      </label>
+		      <select
+		        id="ranking-indicator-select"
+		        data-ranking-select
+		        class="min-h-[44px] w-full border-[3px] border-[var(--ink)] bg-white px-3 py-2 font-sans text-base font-extrabold text-[var(--ink)]"
+		      >
+		        {
+		          INDICATORS.map((ind) => (
+		            <option value={ind.id} selected={ind.id === initialRanking.indicator.id}>
+		              {ind.title}
+		            </option>
+		          ))
+		        }
+		      </select>
+		    </div>
+		    <div
+		      class="mt-3 hidden gap-2 sm:grid sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-7"
+		      role="group"
+		      aria-label="Seleccionar indicador del ranking"
+		    >
+		      {
+		        INDICATORS.map((ind) => {
+		          const active = ind.id === initialRanking.indicator.id;
+		          return (
+		            <button
+		              type="button"
+		              data-ranking-ind={ind.id}
+		              aria-pressed={active ? "true" : "false"}
+		              class:list={[
+		                "poster-pill min-h-[44px] cursor-pointer justify-center px-2 py-1.5 text-center transition-colors",
+		                active
+		                  ? "!border-[var(--ink)] !bg-[var(--ink)] !text-[var(--paper)]"
+		                  : "!bg-white !text-[var(--ink)] hover:!bg-[var(--paper)]",
+		              ]}
+		            >
+		              {ind.title}
+		            </button>
+		          );
+		        })
+		      }
+		    </div>
+		  </div>
+
+		<!-- Ranked List -->
+		<div class="space-y-4" data-ranking-results>
+			<div class="poster-box-sm !bg-white p-4 sm:p-5">
+				<div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+					<div>
+						<h3 class="font-display text-lg text-[var(--ink)] uppercase sm:text-xl">
+							Gobiernos con dato oficial ({initialRanking.ranked.length})
+						</h3>
+						<span class="font-sans text-xs font-extrabold text-[var(--gr)] uppercase">
+							Del mejor al peor resultado en {initialRanking.indicator.title.toLowerCase()}
+						</span>
+					</div>
+					{initialDuelHref && initialDuelLabel && (
+						<a
+							href={initialDuelHref}
+							class="poster-btn poster-btn-secondary min-h-[44px] px-3 py-1.5 font-sans text-xs font-extrabold"
+						>
+							{initialDuelLabel}
+						</a>
+					)}
+				</div>
+				<ol class="space-y-2" data-ranked-list>
+					{
+						initialRanking.ranked.map((entry) => {
+							const meta = getDataStatusMeta(entry.record.status);
+							const readout = formatRankingReadout(entry, initialRanking.indicator);
+							let scoreRatio = 1;
+							if (initialSpan > 0 && entry.value !== null) {
+								scoreRatio =
+									initialRanking.indicator.direction === "lower-is-better"
+										? (initialMax - entry.value) / initialSpan
+										: (entry.value - initialMin) / initialSpan;
+							}
+							const widthPct = Math.max(16, Math.min(100, Math.round(20 + scoreRatio * 80)));
+							return (
+								<li class="grid grid-cols-1 gap-2.5 border-2 border-[var(--ink)] bg-[var(--cream)] px-3 py-2.5 md:grid-cols-[minmax(0,1.15fr)_minmax(0,0.8fr)_auto] md:items-center md:gap-4">
+									<div class="flex min-w-0 items-center gap-2.5">
+										<span
+											class:list={[
+												"inline-flex min-h-[36px] min-w-[44px] shrink-0 items-center justify-center border-2 border-[var(--ink)] px-2 font-display text-base tabular-nums",
+												entry.rank === 1
+													? "bg-[var(--paper)] text-[var(--ink)]"
+													: "bg-[var(--ink)] text-white",
+											]}
+										>
+											{entry.rank === 1 ? "★ #1" : `#${entry.rank}`}
+										</span>
+										<div class="min-w-0">
+											<a
+												href={`/ficha/?gobierno=${entry.mandate.slug}`}
+												class="block truncate font-display text-base text-[var(--ink)] uppercase underline hover:text-[var(--red-ink)]"
+											>
+												{entry.mandate.name}
+											</a>
+											<p class="font-sans text-xs font-bold text-[var(--gr)]">
+												{entry.mandate.period} · Corte {formatCutoffDate(entry.record.cutoffDate)}
+											</p>
+										</div>
+									</div>
+
+									<div class="h-3.5 w-full border-2 border-[var(--ink)] bg-white" aria-hidden="true">
+										<div
+											class:list={[
+												"h-full",
+												(entry.rank ?? 99) <= 3 ? "pattern-blue" : "bg-[var(--ink)]",
+											]}
+											style={`width: ${widthPct}%`}
+										/>
+									</div>
+
+									<div class="flex flex-wrap items-center justify-between gap-2.5 md:justify-end">
+										<div class="text-left md:text-right">
+											<p class="font-display text-lg leading-none tabular-nums text-[var(--ink)]">
+												{readout.headline}
+											</p>
+											{readout.range && (
+												<p class="mt-0.5 font-sans text-xs font-bold text-[var(--gr)]">
+													{readout.range}
+												</p>
+											)}
+										</div>
+										{entry.record.status === "provisional" && (
+											<span
+												class="poster-badge bg-[var(--paper)] text-[var(--ink)]"
+												title="Gobierno actual: cifra parcial al último corte oficial"
+											>
+												⏳ En curso
+											</span>
+										)}
+										{entry.record.status === "methodology-break" && (
+											<span
+												class="poster-badge bg-[var(--warn-bg)] text-[var(--ink)]"
+												title="Combina dos series oficiales por cambio de metodología"
+											>
+												⇄ Serie unida
+											</span>
+										)}
+										<button
+											type="button"
+											data-row-source={entry.mandate.slug}
+											aria-label={`Fuente de ${entry.mandate.name}`}
+											class="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center px-2 font-sans text-xs font-extrabold tracking-wider text-[var(--ink)] uppercase underline decoration-2 underline-offset-4 hover:text-[var(--blue)]"
+										>
+											Fuente
+										</button>
+									</div>
+								</li>
+							);
+						})
+					}
+				</ol>
+			</div>
+
+
+			{
+				initialRanking.unavailable.length > 0 && (
+					<div class="poster-box-sm !bg-[var(--cream)] p-4 sm:p-5">
+						<h3 class="font-display text-lg text-[var(--ink)] uppercase">
+							Sin dato comparable ({initialRanking.unavailable.length})
+						</h3>
+						<ul class="mt-3 space-y-2">
+							{initialRanking.unavailable.map((entry) => (
+								<li class="flex flex-wrap items-center justify-between gap-2 border-2 border-dashed border-[var(--ink)] bg-white p-3">
+									<div class="min-w-0 flex-1">
+										<a
+											href={`/ficha/?gobierno=${entry.mandate.slug}`}
+											class="font-display text-base text-[var(--ink)] uppercase underline hover:text-[var(--red)]"
+										>
+											{entry.mandate.name} ({entry.mandate.period})
+										</a>
+										<p class="font-sans text-xs font-bold text-[var(--gr)]">
+											{entry.record.methodologyNote ?? entry.record.explanation}
+										</p>
+									</div>
+									<div class="flex flex-wrap items-center gap-2">
+										<span class="poster-badge pattern-unavailable text-white">Sin dato comparable</span>
+										<button
+											type="button"
+											data-row-source={entry.mandate.slug}
+											aria-label={`Fuente de ${entry.mandate.name}`}
+											class="poster-btn poster-btn-secondary min-h-[44px] min-w-[44px] px-2.5 py-1 font-sans text-xs font-extrabold"
+										>
+											Fuente
+										</button>
+									</div>
+								</li>
+							))}
+						</ul>
+					</div>
+				)
+			}
+		</div>
+	</section>
+</Layout>
+
+<script>
+	import {
+		INDICATORS,
+		ONGOING_WINDOW_DAYS,
+		buildDuelUrl,
+		formatCutoffDate,
+		formatPlainDelta,
+		getDataStatusMeta,
+		getMandateRecord,
+		type DataStatus,
+		type IndicatorId,
+		type WindowMode,
+	} from "../data/duel";
+	import { getMandateBySlug, type MandateSlug } from "../data/mandates";
+	import { getIndicatorRanking, type RankedMandate } from "../data/series";
+
+	const root = document.querySelector<HTMLElement>("[data-ranking-root]");
+	if (root) {
+		const questionEl = root.querySelector<HTMLElement>("[data-ranking-question]")!;
+		const titleEl = root.querySelector<HTMLElement>("[data-ranking-indicator-title]")!;
+		const hintEl = root.querySelector<HTMLElement>("[data-ranking-hint]")!;
+		const windowBtn = root.querySelector<HTMLButtonElement>("[data-window-toggle]")!;
+		const sourceBtn = root.querySelector<HTMLButtonElement>("[data-ranking-source]")!;
+		const shareBtn = root.querySelector<HTMLButtonElement>("[data-share-ranking]")!;
+		const feedbackEl = root.querySelector<HTMLElement>("[data-share-feedback]")!;
+		const resultsEl = root.querySelector<HTMLElement>("[data-ranking-results]")!;
+		const selectEl = root.querySelector<HTMLSelectElement>("[data-ranking-select]");
+		const indBtns = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-ranking-ind]"));
+
+		const validIds = new Set(INDICATORS.map((i) => i.id));
+		const state: { indicatorId: IndicatorId; windowMode: WindowMode } = {
+			indicatorId: "inflacion",
+			windowMode: "full",
+		};
+
+		const params = new URLSearchParams(window.location.search);
+		const urlInd = params.get("indicador") as IndicatorId | null;
+		if (urlInd && validIds.has(urlInd)) {
+			state.indicatorId = urlInd;
+		}
+		const urlWin = params.get("ventana");
+		if (urlWin === "igual" || urlWin === "equal-window") {
+			state.windowMode = "equal-window";
+		}
+
+		function escapeHtml(text: string): string {
+			return text
+				.replace(/&/g, "&amp;")
+				.replace(/</g, "&lt;")
+				.replace(/>/g, "&gt;")
+				.replace(/"/g, "&quot;")
+				.replace(/'/g, "&#39;");
+		}
+
+		function formatRankingReadout(
+			entry: RankedMandate,
+			indicator: (typeof INDICATORS)[number],
+		): { headline: string; range: string } {
+			const rec = entry.record;
+			const val = entry.value;
+			if (val === null || rec.status === "unavailable") {
+				return { headline: "Sin dato", range: "No comparable" };
+			}
+			const fmt = (n: number, d = 1) => Math.abs(n).toLocaleString("es-CO", { maximumFractionDigits: d });
+			const hasRange = rec.startValue != null && rec.endValue != null;
+			const isZero = Math.abs(val) < 0.05;
+
+			if (indicator.id === "salario_minimo") {
+				return {
+					headline: isZero ? "Sin cambio" : val > 0 ? `Ganó ${fmt(val)}%` : `Perdió ${fmt(val)}%`,
+					range: "en poder de compra",
+				};
+			}
+
+			const headline = formatPlainDelta(val, indicator, rec.status);
+
+			if (indicator.id === "dolar" || indicator.id === "gasolina") {
+				return {
+					headline,
+					range: hasRange
+						? `De $${fmt(rec.startValue!, 0)} a $${fmt(rec.endValue!, 0)}`
+						: indicator.id === "dolar"
+							? "precio del dólar"
+							: "precio por galón",
+				};
+			}
+
+			const pctIds: IndicatorId[] = ["inflacion", "desempleo", "pib", "deuda", "tasa_politica", "pobreza", "ied", "agro"];
+			if (hasRange && pctIds.includes(indicator.id)) {
+				return { headline, range: `De ${fmt(rec.startValue!)}% a ${fmt(rec.endValue!)}%` };
+			}
+
+			if (indicator.id === "seguridad" && hasRange) {
+				return { headline, range: `De ${fmt(rec.startValue!)} a ${fmt(rec.endValue!)} / 100 mil` };
+			}
+
+			if (indicator.id === "educacion" && hasRange) {
+				return { headline, range: `De ${fmt(rec.startValue!, 0)} a ${fmt(rec.endValue!, 0)} PISA` };
+			}
+
+			return { headline, range: "" };
+		}
+
+		function badgeClasses(status: DataStatus): string {
+			switch (status) {
+				case "verified":
+					return "bg-[var(--ink)] text-white";
+				case "provisional":
+					return "bg-[var(--paper)] text-[var(--ink)]";
+				case "methodology-break":
+					return "bg-[var(--warn-bg)] text-[var(--ink)]";
+				case "unavailable":
+					return "bg-[var(--gr)] text-white";
+			}
+		}
+
+		function buildRankingUrl(): string {
+			const next = new URLSearchParams();
+			next.set("indicador", state.indicatorId);
+			if (state.windowMode === "equal-window") {
+				next.set("ventana", "igual");
+			}
+			return `${window.location.pathname}?${next.toString()}`;
+		}
+
+		function openRowSource(slug: MandateSlug) {
+			const mandate = getMandateBySlug(slug);
+			const ranking = getIndicatorRanking(state.indicatorId, state.windowMode);
+			const record = getMandateRecord(slug, state.indicatorId, state.windowMode);
+			const deltaText = formatPlainDelta(record.value, ranking.indicator, record.status);
+			window.dispatchEvent(
+				new CustomEvent("duelo:open-source", {
+					detail: {
+						indicatorTitle: ranking.indicator.title,
+						indicatorQuestion: ranking.indicator.question,
+						windowLabel:
+							state.windowMode === "equal-window"
+								? `Mismo tiempo de gobierno (~${ONGOING_WINDOW_DAYS} días)`
+								: "Mandato completo / último corte",
+						entries: [
+							{
+								side: "single",
+								mandateName: mandate?.name ?? slug,
+								period: mandate?.period,
+								deltaText,
+								institution: record.institution,
+								seriesName: record.seriesName,
+								sourceUrl: record.sourceUrl,
+								cutoffDate: record.cutoffDate,
+								cutoffBasis: record.cutoffBasis,
+								status: record.status,
+								methodologyNote: record.methodologyNote,
+								explanation: record.explanation,
+							},
+						],
+					},
+				}),
+			);
+		}
+
+		function openAllSources() {
+			const ranking = getIndicatorRanking(state.indicatorId, state.windowMode);
+			const ordered: RankedMandate[] = [...ranking.ranked, ...ranking.unavailable];
+			window.dispatchEvent(
+				new CustomEvent("duelo:open-source", {
+					detail: {
+						indicatorTitle: `${ranking.indicator.title} — Ranking de los 12`,
+						indicatorQuestion: ranking.indicator.question,
+						windowLabel:
+							state.windowMode === "equal-window"
+								? `Mismo tiempo de gobierno (~${ONGOING_WINDOW_DAYS} días)`
+								: "Mandato completo / último corte",
+						entries: ordered.map((entry) => ({
+							side: "single",
+							mandateName: entry.rank
+								? `#${entry.rank} ${entry.mandate.name}`
+								: `${entry.mandate.name} (Sin dato comparable)`,
+							period: entry.mandate.period,
+							deltaText: formatPlainDelta(entry.value, ranking.indicator, entry.record.status),
+							institution: entry.record.institution,
+							seriesName: entry.record.seriesName,
+							sourceUrl: entry.record.sourceUrl,
+							cutoffDate: entry.record.cutoffDate,
+							cutoffBasis: entry.record.cutoffBasis,
+							status: entry.record.status,
+							methodologyNote: entry.record.methodologyNote,
+						})),
+					},
+				}),
+			);
+		}
+
+		function render(shouldSyncUrl = true) {
+			const ranking = getIndicatorRanking(state.indicatorId, state.windowMode);
+			questionEl.textContent = ranking.indicator.question;
+			titleEl.textContent =
+				state.windowMode === "equal-window"
+					? `${ranking.indicator.title} (primeros ~${ONGOING_WINDOW_DAYS} días)`
+					: ranking.indicator.title;
+			hintEl.textContent =
+				state.windowMode === "equal-window"
+					? `${ranking.indicator.hint} · Comparación justa al mismo tiempo de gobierno`
+					: ranking.indicator.hint;
+
+			const isEqual = state.windowMode === "equal-window";
+			windowBtn.setAttribute("aria-pressed", String(isEqual));
+			windowBtn.classList.toggle("poster-btn-primary", isEqual);
+			windowBtn.classList.toggle("poster-btn-secondary", !isEqual);
+
+			if (selectEl) {
+				selectEl.value = state.indicatorId;
+			}
+
+			for (const btn of indBtns) {
+				const active = btn.dataset.rankingInd === state.indicatorId;
+				btn.setAttribute("aria-pressed", String(active));
+				btn.classList.toggle("!bg-[var(--ink)]", active);
+				btn.classList.toggle("!text-[var(--paper)]", active);
+				btn.classList.toggle("!bg-white", !active);
+				btn.classList.toggle("!text-[var(--ink)]", !active);
+			}
+
+			// Compute relative bar widths based on best-to-worst values in the ranked set
+			const values = ranking.ranked.map((r) => r.value as number);
+			const minVal = values.length ? Math.min(...values) : 0;
+			const maxVal = values.length ? Math.max(...values) : 0;
+			const span = maxVal - minVal;
+
+			const rankedHtml =
+				ranking.ranked.length === 0
+					? `<p class="font-sans text-sm font-bold text-[var(--gr)]">No hay gobiernos con corte comparable oficial para esta ventana.</p>`
+					: `<ol class="space-y-2">${ranking.ranked
+							.map((entry) => {
+								const meta = getDataStatusMeta(entry.record.status);
+								const readout = formatRankingReadout(entry, ranking.indicator);
+								let scoreRatio = 1;
+								if (span > 0 && entry.value !== null) {
+									scoreRatio =
+										ranking.indicator.direction === "lower-is-better"
+											? (maxVal - entry.value) / span
+											: (entry.value - minVal) / span;
+								}
+								const widthPct = Math.max(16, Math.min(100, Math.round(20 + scoreRatio * 80)));
+								const rankBadgeCls =
+									entry.rank === 1
+										? "bg-[var(--paper)] text-[var(--ink)]"
+										: "bg-[var(--ink)] text-white";
+								const barCls = (entry.rank ?? 99) <= 3 ? "pattern-blue" : "bg-[var(--ink)]";
+								const rangeHtml = readout.range
+									? `<p class="mt-0.5 font-sans text-xs font-bold text-[var(--gr)]">${escapeHtml(readout.range)}</p>`
+									: "";
+
+								const statusBadgeHtml =
+									entry.record.status === "provisional"
+										? `<span class="poster-badge bg-[var(--paper)] text-[var(--ink)]" title="Gobierno actual: cifra parcial al último corte oficial">⏳ En curso</span>`
+										: entry.record.status === "methodology-break"
+											? `<span class="poster-badge bg-[var(--warn-bg)] text-[var(--ink)]" title="Combina dos series oficiales por cambio de metodología">⇄ Serie unida</span>`
+											: "";
+
+								return `
+									<li class="grid grid-cols-1 gap-2.5 border-2 border-[var(--ink)] bg-[var(--cream)] px-3 py-2.5 md:grid-cols-[minmax(0,1.15fr)_minmax(0,0.8fr)_auto] md:items-center md:gap-4">
+										<div class="flex min-w-0 items-center gap-2.5">
+											<span class="inline-flex min-h-[36px] min-w-[44px] shrink-0 items-center justify-center border-2 border-[var(--ink)] px-2 font-display text-base tabular-nums ${rankBadgeCls}">
+												${entry.rank === 1 ? "★ #1" : `#${entry.rank}`}
+											</span>
+											<div class="min-w-0">
+												<a
+													href="/ficha/?gobierno=${encodeURIComponent(entry.mandate.slug)}"
+													class="block truncate font-display text-base text-[var(--ink)] uppercase underline hover:text-[var(--red-ink)]"
+												>
+													${escapeHtml(entry.mandate.name)}
+												</a>
+												<p class="font-sans text-xs font-bold text-[var(--gr)]">
+													${escapeHtml(entry.mandate.period)} · Corte ${escapeHtml(formatCutoffDate(entry.record.cutoffDate))}
+												</p>
+											</div>
+										</div>
+
+										<div class="h-3.5 w-full border-2 border-[var(--ink)] bg-white" aria-hidden="true">
+											<div class="h-full ${barCls}" style="width: ${widthPct}%"></div>
+										</div>
+
+										<div class="flex flex-wrap items-center justify-between gap-2.5 md:justify-end">
+											<div class="text-left md:text-right">
+												<p class="font-display text-lg leading-none tabular-nums text-[var(--ink)]">
+													${escapeHtml(readout.headline)}
+												</p>
+												${rangeHtml}
+											</div>
+											${statusBadgeHtml}
+											<button
+												type="button"
+												data-row-source="${escapeHtml(entry.mandate.slug)}"
+												aria-label="Fuente de ${escapeHtml(entry.mandate.name)}"
+												class="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center px-2 font-sans text-xs font-extrabold tracking-wider text-[var(--ink)] uppercase underline decoration-2 underline-offset-4 hover:text-[var(--blue)]"
+											>
+												Fuente
+											</button>
+										</div>
+									</li>
+								`;
+							})
+							.join("")}</ol>`;
+
+			const unavailableHtml =
+				ranking.unavailable.length > 0
+					? `
+						<div class="poster-box-sm !bg-[var(--cream)] p-4 sm:p-5">
+							<h3 class="font-display text-lg text-[var(--ink)] uppercase">
+								Sin dato comparable (${ranking.unavailable.length})
+							</h3>
+							<ul class="mt-3 space-y-2">
+								${ranking.unavailable
+									.map(
+										(entry) => `
+											<li class="flex flex-wrap items-center justify-between gap-2 border-2 border-dashed border-[var(--ink)] bg-white p-3">
+												<div class="min-w-0 flex-1">
+													<a
+														href="/ficha/?gobierno=${encodeURIComponent(entry.mandate.slug)}"
+														class="font-display text-base text-[var(--ink)] uppercase underline hover:text-[var(--red)]"
+													>
+														${escapeHtml(entry.mandate.name)} (${escapeHtml(entry.mandate.period)})
+													</a>
+													<p class="font-sans text-xs font-bold text-[var(--gr)]">
+														${escapeHtml(entry.record.methodologyNote ?? entry.record.explanation)}
+													</p>
+												</div>
+												<div class="flex flex-wrap items-center gap-2">
+													<span class="poster-badge pattern-unavailable text-white">Sin dato comparable</span>
+													<button
+														type="button"
+														data-row-source="${escapeHtml(entry.mandate.slug)}"
+														aria-label="Fuente de ${escapeHtml(entry.mandate.name)}"
+														class="poster-btn poster-btn-secondary min-h-[44px] min-w-[44px] px-2.5 py-1 font-sans text-xs font-extrabold"
+													>
+														Fuente
+													</button>
+												</div>
+											</li>
+										`,
+									)
+									.join("")}
+							</ul>
+						</div>
+					`
+					: "";
+
+			const duelHref =
+				ranking.ranked.length >= 2
+					? buildDuelUrl({
+							blue: ranking.ranked[0].mandate.slug,
+							red: ranking.ranked[1].mandate.slug,
+							windowMode: state.windowMode,
+						})
+					: null;
+			const duelLabel =
+				ranking.ranked.length >= 2
+					? `Comparar #1 vs #2 (${ranking.ranked[0].mandate.shortName} vs ${ranking.ranked[1].mandate.shortName}) →`
+					: "";
+			const duelBtnHtml = duelHref
+				? `<a href="${escapeHtml(duelHref)}" class="poster-btn poster-btn-secondary min-h-[44px] px-3 py-1.5 font-sans text-xs font-extrabold">${escapeHtml(duelLabel)}</a>`
+				: "";
+
+			resultsEl.innerHTML = `
+				<div class="poster-box-sm !bg-white p-4 sm:p-5">
+					<div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+						<div>
+							<h3 class="font-display text-lg text-[var(--ink)] uppercase sm:text-xl">
+								Gobiernos con dato oficial (${ranking.ranked.length})
+							</h3>
+							<span class="font-sans text-xs font-extrabold text-[var(--gr)] uppercase">
+								Del mejor al peor resultado en ${escapeHtml(ranking.indicator.title.toLowerCase())}
+							</span>
+						</div>
+						${duelBtnHtml}
+					</div>
+					${rankedHtml}
+				</div>
+				${unavailableHtml}
+			`;
+
+			if (shouldSyncUrl) {
+				history.replaceState(null, "", buildRankingUrl());
+			}
+		}
+
+		selectEl?.addEventListener("change", () => {
+			const id = selectEl.value as IndicatorId;
+			if (validIds.has(id)) {
+				state.indicatorId = id;
+				feedbackEl.textContent = "";
+				render();
+			}
+		});
+
+		for (const btn of indBtns) {
+			btn.addEventListener("click", () => {
+				const id = btn.dataset.rankingInd as IndicatorId;
+				if (validIds.has(id)) {
+					state.indicatorId = id;
+					feedbackEl.textContent = "";
+					render();
+				}
+			});
+		}
+
+		windowBtn.addEventListener("click", () => {
+			state.windowMode = state.windowMode === "full" ? "equal-window" : "full";
+			feedbackEl.textContent = "";
+			render();
+		});
+
+		sourceBtn.addEventListener("click", openAllSources);
+
+		resultsEl.addEventListener("click", (event) => {
+			const btn = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>(
+				"[data-row-source]",
+			);
+			if (btn && btn.dataset.rowSource) {
+				openRowSource(btn.dataset.rowSource as MandateSlug);
+			}
+		});
+
+		shareBtn.addEventListener("click", async () => {
+			const ranking = getIndicatorRanking(state.indicatorId, state.windowMode);
+			const shareUrl = new URL(buildRankingUrl(), window.location.origin).toString();
+			const top = ranking.ranked[0];
+			const shareText = top
+				? `Ranking de los 12 en ${ranking.indicator.title}: #1 ${top.mandate.shortName} (${formatPlainDelta(top.value, ranking.indicator, top.record.status)}).`
+				: `Ranking de los 12 en ${ranking.indicator.title} — Duelo Presidencial.`;
+
+			if (typeof navigator.share === "function") {
+				try {
+					await navigator.share({
+						title: `Ranking: ${ranking.indicator.title} — Duelo Presidencial`,
+						text: shareText,
+						url: shareUrl,
+					});
+					feedbackEl.textContent = "Ranking compartido.";
+					return;
+				} catch (err) {
+					if ((err as { name?: string })?.name === "AbortError") {
+						return;
+					}
+					// Fall back to clipboard if share is unsupported or fails
+				}
+			}
+
+			try {
+				await navigator.clipboard.writeText(shareUrl);
+				feedbackEl.textContent = "Enlace del ranking copiado al portapapeles.";
+			} catch {
+				feedbackEl.textContent = `Copia este enlace: ${shareUrl}`;
+			}
+		});
+
+		if (window.location.search) {
+			render(false);
+		}
+	}
+</script>

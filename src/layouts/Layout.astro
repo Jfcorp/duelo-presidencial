@@ -1,26 +1,74 @@
 ---
 import "../styles/global.css";
+import { SITE_CONFIG } from "../config/site";
+import TickerBar from "../components/ui/TickerBar.astro";
+import SiteFooter from "../components/ui/SiteFooter.astro";
+import SourceModal from "../components/ui/SourceModal.astro";
 
-interface Props {
+export interface Props {
 	title?: string;
 	description?: string;
+	ogTitle?: string;
+	ogDescription?: string;
+	ogImage?: string;
+	canonicalPath?: string;
+	activeNav?: "duelo" | "bolsillo" | "ranking" | "ficha" | "datos";
 }
 
 const {
 	title = "Duelo Presidencial — ¿A quién le rindió más tu plata?",
-	description = "Duelo Presidencial — ¿A quién le rindió más tu plata?",
+	description = "Compara los resultados netos de los 12 mandatos presidenciales de Colombia desde 1982 con datos oficiales del DANE, Banco de la República y MinHacienda.",
+	ogTitle,
+	ogDescription,
+	ogImage = "/og/default.png",
+	canonicalPath,
+	activeNav,
 } = Astro.props;
+
+const baseUrl = Astro.site ?? new URL(SITE_CONFIG.siteUrl);
+const resolvedCanonicalPath = canonicalPath ?? Astro.url.pathname;
+const canonicalUrl = new URL(resolvedCanonicalPath, baseUrl).toString();
+const resolvedOgImage = new URL(ogImage, baseUrl).toString();
+const resolvedOgTitle = ogTitle ?? title;
+const resolvedOgDescription = ogDescription ?? description;
+
+const navItems: Array<{ id: Props["activeNav"]; label: string; href: string }> = [
+	{ id: "duelo", label: "El Duelo", href: "/" },
+	{ id: "bolsillo", label: "Tu bolsillo", href: "/bolsillo/" },
+	{ id: "ranking", label: "Ranking", href: "/ranking/" },
+	{ id: "ficha", label: "Ficha", href: "/ficha/" },
+	{ id: "datos", label: "¿De dónde salen los datos?", href: "/datos/" },
+];
 ---
 
 <!doctype html>
 <html lang="es-CO">
 	<head>
 		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 		<link rel="icon" href="/favicon.ico" />
-		<meta name="description" content={description} />
 		<title>{title}</title>
+		<meta name="description" content={description} />
+		<link rel="canonical" href={canonicalUrl} />
+
+		<!-- Open Graph -->
+		<meta property="og:type" content="website" />
+		<meta property="og:locale" content="es_CO" />
+		<meta property="og:site_name" content={SITE_CONFIG.siteName} />
+		<meta property="og:title" content={resolvedOgTitle} />
+		<meta property="og:description" content={resolvedOgDescription} />
+		<meta property="og:url" content={canonicalUrl} />
+		<meta property="og:image" content={resolvedOgImage} />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+
+		<!-- Twitter Card -->
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:title" content={resolvedOgTitle} />
+		<meta name="twitter:description" content={resolvedOgDescription} />
+		<meta name="twitter:image" content={resolvedOgImage} />
+
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 		<link
@@ -28,16 +76,170 @@ const {
 			rel="stylesheet"
 		/>
 	</head>
-	<body>
-		<slot />
+	<body class="flex min-h-dvh flex-col">
+		<a
+			href="#contenido-principal"
+			class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:border-[3px] focus:border-[var(--ink)] focus:bg-[var(--paper)] focus:px-4 focus:py-2 focus:font-sans focus:text-sm focus:font-extrabold focus:text-[var(--ink)]"
+		>
+			Saltar al contenido principal
+		</a>
+
+		<TickerBar />
+
+		<header class="relative z-40 border-b-[3px] border-[var(--ink)] bg-[var(--cream)]">
+			<div class="mx-auto flex w-full max-w-[1100px] items-center justify-between gap-3 px-3 py-1.5 sm:px-6">
+				<a
+					href="/"
+					class="group inline-flex min-h-[44px] shrink-0 items-center gap-2 pr-2 text-[var(--ink)] transition-colors hover:text-[var(--red)]"
+				>
+					<span class="inline-flex items-center gap-0.5 border-2 border-[var(--ink)] bg-[var(--paper)] px-1.5 py-1 text-[10px] leading-none font-extrabold shadow-[2px_2px_0_var(--ink)]" aria-hidden="true">
+						<span class="text-[var(--blue)]">◆</span>
+						<span class="text-[var(--red)]">▲</span>
+					</span>
+					<span class="font-display text-base tracking-tight uppercase sm:text-lg">
+						Duelo <span class="text-[var(--red-ink)] group-hover:text-[var(--ink)]">Presidencial</span>
+					</span>
+				</a>
+
+				<nav aria-label="Navegación principal" class="hidden items-center gap-1 md:flex">
+					{
+						navItems.map((item) => {
+							const isCurrent = activeNav === item.id;
+							return (
+								<a
+									href={item.href}
+									aria-current={isCurrent ? "page" : undefined}
+									class:list={[
+										"relative inline-flex min-h-[44px] items-center whitespace-nowrap px-3 py-2 font-sans text-sm font-extrabold tracking-wider uppercase transition-colors",
+										isCurrent
+											? "bg-[var(--ink)] text-[var(--paper)] shadow-[inset_0_-4px_0_var(--red)]"
+											: "text-[var(--ink)] hover:bg-[var(--paper)]/75",
+									]}
+								>
+									{item.label}
+								</a>
+							);
+						})
+					}
+				</nav>
+
+				<div class="flex items-center gap-2">
+					<span
+						class="poster-badge hidden min-h-[34px] items-center bg-[var(--paper)] px-2.5 py-1 text-[11px] font-extrabold text-[var(--ink)] lg:inline-flex"
+					>
+						{SITE_CONFIG.dataCutoffSeal}
+					</span>
+
+					<button
+						type="button"
+						class="poster-btn poster-btn-secondary inline-flex min-h-[44px] items-center gap-2 px-3 py-1.5 font-sans text-xs font-extrabold tracking-wider md:hidden"
+						aria-expanded="false"
+						aria-controls="mobile-nav-drawer"
+						data-mobile-menu-toggle
+					>
+						<svg
+							width="18"
+							height="18"
+							viewBox="0 0 18 18"
+							fill="none"
+							aria-hidden="true"
+							class="shrink-0"
+							data-menu-icon-open
+						>
+							<path
+								d="M2 4.5h14M2 9h14M2 13.5h14"
+								stroke="currentColor"
+								stroke-width="2.4"
+								stroke-linecap="square"
+							/>
+						</svg>
+						<svg
+							width="18"
+							height="18"
+							viewBox="0 0 18 18"
+							fill="none"
+							aria-hidden="true"
+							class="hidden shrink-0"
+							data-menu-icon-close
+						>
+							<path
+								d="M4 4l10 10M14 4L4 14"
+								stroke="currentColor"
+								stroke-width="2.4"
+								stroke-linecap="square"
+							/>
+						</svg>
+						<span>MENÚ</span>
+					</button>
+				</div>
+			</div>
+
+			<div
+				id="mobile-nav-drawer"
+				hidden
+				class="border-t-[3px] border-[var(--ink)] bg-[var(--paper)] px-3 py-3 md:hidden"
+				data-mobile-menu-drawer
+			>
+				<nav aria-label="Navegación móvil" class="flex flex-col border-2 border-[var(--ink)] bg-[var(--cream)] shadow-[4px_4px_0_var(--ink)]">
+					{
+						navItems.map((item, idx) => {
+							const isCurrent = activeNav === item.id;
+							return (
+								<a
+									href={item.href}
+									aria-current={isCurrent ? "page" : undefined}
+									class:list={[
+										"flex min-h-[44px] items-center justify-between px-4 py-2.5 font-sans text-sm font-extrabold tracking-wider uppercase transition-colors",
+										idx > 0 && "border-t-2 border-[var(--ink)]",
+										isCurrent
+											? "bg-[var(--ink)] text-[var(--paper)]"
+											: "text-[var(--ink)] hover:bg-[var(--paper)]",
+									]}
+								>
+									<span>{item.label}</span>
+									<span aria-hidden="true" class={isCurrent ? "text-[var(--red)]" : "text-[var(--gr)]"}>
+										{isCurrent ? "◆" : "→"}
+									</span>
+								</a>
+							);
+						})
+					}
+				</nav>
+				<p class="mt-2.5 text-center font-sans text-xs font-extrabold tracking-wider text-[var(--ink)] uppercase">
+					{SITE_CONFIG.dataCutoffSeal}
+				</p>
+			</div>
+		</header>
+
+		<script>
+			const toggleBtn = document.querySelector<HTMLButtonElement>("[data-mobile-menu-toggle]");
+			const drawer = document.querySelector<HTMLElement>("[data-mobile-menu-drawer]");
+			const openIcon = toggleBtn?.querySelector<SVGElement>("[data-menu-icon-open]");
+			const closeIcon = toggleBtn?.querySelector<SVGElement>("[data-menu-icon-close]");
+			if (toggleBtn && drawer) {
+				const setOpen = (open: boolean) => {
+					drawer.hidden = !open;
+					toggleBtn.setAttribute("aria-expanded", String(open));
+					openIcon?.classList.toggle("hidden", open);
+					closeIcon?.classList.toggle("hidden", !open);
+				};
+				toggleBtn.addEventListener("click", () => {
+					setOpen(drawer.hidden);
+				});
+				document.addEventListener("keydown", (e) => {
+					if (e.key === "Escape" && !drawer.hidden) {
+						setOpen(false);
+						toggleBtn.focus();
+					}
+				});
+			}
+		</script>
+
+		<main id="contenido-principal" class="flex-1">
+			<slot />
+		</main>
+
+		<SiteFooter pagePath={resolvedCanonicalPath} />
+		<SourceModal />
 	</body>
 </html>
-
-<style>
-	html,
-	body {
-		margin: 0;
-		width: 100%;
-		height: 100%;
-	}
-</style>

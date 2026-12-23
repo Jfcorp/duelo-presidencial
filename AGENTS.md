@@ -34,8 +34,8 @@ pnpm run build
   - `src/lib/animations.ts`: Central GSAP timelines (`playCurtainClose`, `playCurtainOpen`, `animateBars`, `animateRoundClash`, `animateVerdictEntrance`). Always respect `prefers-reduced-motion: reduce`.
   - Avoid CSS `transition: transform` on GSAP-animated elements.
 - **Design Tokens (`src/styles/global.css`):**
-  - Palette: `--paper` (`#ffd23f`), `--cream` (`#fff6d6`), `--ink` (`#0a2a6b`), `--red` (`#e4262c`), `--blue` (`#1f4fd8`), `--gr` (`#6b7a99`).
-  - Unified tilt token: `--tilt: -4deg` (use `var(--tilt)` for every tilted element; never hardcode different angles).
+  - Palette: `--paper` (`#ffd23f`), `--cream` (`#fff6d6`), `--ink` (`#0a2a6b`), `--red` (`#e4262c`), `--red-ink` (`#b0181e`, accessible small/medium text), `--blue` (`#1f4fd8`), `--gr` (`#4b5875`), `--warn-bg` (`#ffe1b5`).
+  - Unified tilt token: `--tilt: -2deg` (use `var(--tilt)` for every tilted element; never hardcode different angles).
   - Reusable classes: `.poster-title`, `.poster-title-shadow`, `.poster-subtitle`, `.poster-kicker`, `.poster-box`, `.poster-box-sm`, `.poster-dashed`, `.poster-pill`, `.poster-badge`, `.poster-btn*`.
 - **Data (`src/data/`):**
   - `src/data/mandates.ts`: 12 mandates with dates, party, `portraitSrc`, `avatarSrc`, and optional `winAvatarSrc`.

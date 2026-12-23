@@ -8,26 +8,26 @@ const isBlue = side === "blue";
 ---
 
 <div class="relative z-10 flex min-w-0 flex-col items-center" data-fighter-col={side}>
-	<div class="relative flex h-44 w-full items-end justify-center sm:h-68 md:h-76">
+	<div class="relative flex h-36 w-full items-end justify-center sm:h-68 md:h-76">
 		<!-- Sunburst behind fighter -->
 		<div
 			class:list={[
-				"absolute bottom-2 left-1/2 aspect-square w-[88%] -translate-x-1/2 border-[3px] border-[var(--ink)]",
+				"absolute bottom-1.5 left-1/2 aspect-square w-[82%] max-w-[140px] -translate-x-1/2 border-[3px] border-[var(--ink)] sm:bottom-2 sm:w-[88%] sm:max-w-none",
 				isBlue ? "ring-sunburst-blue rays-blue" : "ring-sunburst-red rays-red",
 			]}
 		></div>
 
 		<!-- Avatar -->
 		<img
-			src=""
 			alt=""
+			decoding="async"
 			data-fighter={side}
 			class="fighter relative z-10 h-full w-auto max-w-full select-none object-contain object-bottom"
 		/>
 
 		<!-- Winner stamp -->
 		<div
-			class="wins-stamp poster-box-sm hidden !bg-[var(--paper)] px-2.5 py-0.5 font-display text-sm whitespace-nowrap text-[var(--ink)] sm:text-xl"
+			class="wins-stamp poster-box-sm hidden !bg-[var(--paper)] px-2 py-0.5 font-display text-xs whitespace-nowrap text-[var(--ink)] sm:px-2.5 sm:text-xl"
 			data-stamp={side}
 		>
 			¡GANA!
@@ -42,16 +42,16 @@ const isBlue = side === "blue";
 	</div>
 
 	<!-- Corner nameplate -->
-	<div class="poster-box-sm relative z-20 -mt-1 w-full px-2 py-1.5 text-center">
+	<div class="poster-box-sm relative z-20 -mt-1 w-full px-1.5 py-1.5 text-center sm:px-2">
 		<p
 			class:list={[
 				"poster-kicker px-1 py-0.5 text-[10px] text-white sm:text-xs",
-				isBlue ? "bg-[var(--blue)]" : "bg-[var(--red)]",
+				isBlue ? "pattern-blue" : "pattern-red",
 			]}
 		>
-			{isBlue ? "ESQUINA AZUL" : "ESQUINA ROJA"}
+			{isBlue ? "◆ ESQUINA AZUL" : "▲ ESQUINA ROJA"}
 		</p>
 		<p class="mt-1 truncate font-display text-sm leading-tight text-[var(--ink)] sm:text-xl" data-name={side}></p>
-		<p class="font-sans text-xs font-extrabold text-[var(--ink)] sm:text-sm" data-period={side}></p>
+		<p class="font-sans text-[11px] font-extrabold tabular-nums text-[var(--ink)] sm:text-sm" data-period={side}></p>
 	</div>
 </div>
