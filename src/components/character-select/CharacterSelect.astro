@@ -372,6 +372,7 @@ const classicDuelCards = CLASSIC_DUELS.map((duel) => {
 
 <script>
   import { populateCurtain, playCurtainClose } from "../../lib/animations";
+  import { track, logToPostHog } from "../../lib/analytics";
   import {
     buildDuelUrl,
     DEFAULT_INDICATOR_IDS,
@@ -765,6 +766,10 @@ const classicDuelCards = CLASSIC_DUELS.map((duel) => {
       if (secondIdx >= firstIdx) secondIdx += 1;
       state.blue = mandates[firstIdx].slug;
       state.red = mandates[secondIdx].slug;
+      track("random_duel_selected", {
+        blue_mandate: state.blue,
+        red_mandate: state.red,
+      });
       render();
     });
 
@@ -810,9 +815,19 @@ const classicDuelCards = CLASSIC_DUELS.map((duel) => {
         const idx = state.rounds.indexOf(id);
         if (idx >= 0) {
           state.rounds.splice(idx, 1);
+          track("duel_rounds_customized", {
+            action: "removed",
+            indicator: id,
+            rounds_count: state.rounds.length,
+          });
           render();
         } else if (state.rounds.length < 6) {
           state.rounds.push(id);
+          track("duel_rounds_customized", {
+            action: "added",
+            indicator: id,
+            rounds_count: state.rounds.length,
+          });
           render();
         }
       });
@@ -827,10 +842,29 @@ const classicDuelCards = CLASSIC_DUELS.map((duel) => {
         blueM.slug === redM.slug ||
         state.rounds.length !== 6
       ) {
+        logToPostHog("warn", "duel start blocked: incomplete selection", {
+          has_blue: !!blueM,
+          has_red: !!redM,
+          rounds_selected: state.rounds.length,
+        });
         e.preventDefault();
         return;
       }
-      if (launching || !curtain) return;
+      if (launching) return;
+      logToPostHog("info", "duel launch requested", {
+        blue_mandate: blueM.slug,
+        red_mandate: redM.slug,
+        rounds_selected: state.rounds.length,
+      });
+      track("duel_started", {
+        blue_mandate: blueM.slug,
+        red_mandate: redM.slug,
+        indicators: state.rounds.join(","),
+        custom_rounds:
+          state.rounds.length !== DEFAULT_INDICATOR_IDS.length ||
+          state.rounds.some((id) => !DEFAULT_INDICATOR_IDS.includes(id)),
+      });
+      if (!curtain) return;
 
       e.preventDefault();
       launching = true;

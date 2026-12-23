@@ -176,6 +176,7 @@ const chips = Array.from({ length: 6 }, (_, i) => i);
 		resetFighterTweens,
 		animateVerdictEntrance,
 	} from "../../lib/animations";
+	import { track, logToPostHog } from "../../lib/analytics";
 
 	export interface VerdictReadyDetail {
 		blue: MandateSummary;
@@ -599,6 +600,25 @@ const chips = Array.from({ length: 6 }, (_, i) => i);
 			const { winner, comparableRounds } = tally;
 			const finalScore = { blue: tally.blue, red: tally.red };
 
+			if (animate) {
+				logToPostHog("info", "duel verdict rendered", {
+					winner,
+					comparable_rounds: comparableRounds,
+					is_provisional: isProvisional,
+				});
+				track("duel_verdict_reached", {
+					blue_mandate: blue!.slug,
+					red_mandate: red!.slug,
+					winner,
+					blue_score: tally.blue,
+					red_score: tally.red,
+					comparable_rounds: comparableRounds,
+					window_mode: windowMode,
+					is_provisional: isProvisional,
+					skipped: skipRequested,
+				});
+			}
+
 			scoreboard.querySelector("[data-score-status]")!.textContent = isProvisional
 				? "VEREDICTO PROVISIONAL"
 				: "VEREDICTO FINAL";
@@ -904,16 +924,19 @@ const chips = Array.from({ length: 6 }, (_, i) => i);
 
 		windowToggleBtn.addEventListener("click", () => {
 			windowMode = windowMode === "equal-window" ? "full" : "equal-window";
+			track("duel_setting_toggled", { setting: "window_mode", value: windowMode });
 			refreshDuelEvaluation();
 		});
 
 		autoFillToggleBtn.addEventListener("click", () => {
 			autoFillComparable = !autoFillComparable;
+			track("duel_setting_toggled", { setting: "auto_fill_comparable", value: autoFillComparable });
 			refreshDuelEvaluation();
 		});
 
 		eraToggleBtn.addEventListener("click", () => {
 			comparisonMode = comparisonMode === "era-normalized" ? "raw" : "era-normalized";
+			track("duel_setting_toggled", { setting: "comparison_mode", value: comparisonMode });
 			refreshDuelEvaluation();
 		});
 

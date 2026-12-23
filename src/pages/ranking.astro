@@ -380,6 +380,7 @@ function badgeClasses(status: DataStatus): string {
 	} from "../data/duel";
 	import { getMandateBySlug, type MandateSlug } from "../data/mandates";
 	import { getIndicatorRanking, type RankedMandate } from "../data/series";
+	import { track } from "../lib/analytics";
 
 	const root = document.querySelector<HTMLElement>("[data-ranking-root]");
 	if (root) {
@@ -756,6 +757,7 @@ function badgeClasses(status: DataStatus): string {
 			if (validIds.has(id)) {
 				state.indicatorId = id;
 				feedbackEl.textContent = "";
+				track("ranking_indicator_selected", { indicator: id, window_mode: state.windowMode });
 				render();
 			}
 		});
@@ -766,6 +768,7 @@ function badgeClasses(status: DataStatus): string {
 				if (validIds.has(id)) {
 					state.indicatorId = id;
 					feedbackEl.textContent = "";
+					track("ranking_indicator_selected", { indicator: id, window_mode: state.windowMode });
 					render();
 				}
 			});
@@ -774,6 +777,7 @@ function badgeClasses(status: DataStatus): string {
 		windowBtn.addEventListener("click", () => {
 			state.windowMode = state.windowMode === "full" ? "equal-window" : "full";
 			feedbackEl.textContent = "";
+			track("ranking_indicator_selected", { indicator: state.indicatorId, window_mode: state.windowMode });
 			render();
 		});
 
@@ -803,6 +807,7 @@ function badgeClasses(status: DataStatus): string {
 						text: shareText,
 						url: shareUrl,
 					});
+					track("ranking_shared", { indicator: state.indicatorId, window_mode: state.windowMode, method: "native_share" });
 					feedbackEl.textContent = "Ranking compartido.";
 					return;
 				} catch (err) {
@@ -815,6 +820,7 @@ function badgeClasses(status: DataStatus): string {
 
 			try {
 				await navigator.clipboard.writeText(shareUrl);
+				track("ranking_shared", { indicator: state.indicatorId, window_mode: state.windowMode, method: "copy_link" });
 				feedbackEl.textContent = "Enlace del ranking copiado al portapapeles.";
 			} catch {
 				feedbackEl.textContent = `Copia este enlace: ${shareUrl}`;

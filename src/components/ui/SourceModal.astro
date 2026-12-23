@@ -55,6 +55,7 @@
 		type DataStatus,
 	} from "../../data/duel";
 	import { buildReportErrorUrl } from "../../config/site";
+	import { track } from "../../lib/analytics";
 
 	export interface SourceModalEntry {
 		side?: "blue" | "red" | "single";
@@ -272,6 +273,12 @@
 			const entries = normalizeEntries(detail);
 			entriesEl.innerHTML = entries.map(renderEntry).join("");
 
+			track("source_modal_opened", {
+				indicator: detail.indicatorTitle,
+				page: window.location.pathname,
+				entries_count: entries.length,
+			});
+
 			reportEl.href = buildReportErrorUrl({
 				page: window.location.pathname,
 				indicator: detail.indicatorTitle,
@@ -288,6 +295,23 @@
 			if (custom.detail) {
 				openModal(custom.detail);
 			}
+		});
+
+		entriesEl.addEventListener("click", (event) => {
+			const link = (event.target as HTMLElement | null)?.closest<HTMLAnchorElement>("a[target=_blank]");
+			if (!link) return;
+			track("source_link_clicked", {
+				indicator: titleEl.textContent,
+				destination_host: link.hostname,
+				page: window.location.pathname,
+			});
+		});
+
+		reportEl.addEventListener("click", () => {
+			track("source_error_report_clicked", {
+				indicator: titleEl.textContent,
+				page: window.location.pathname,
+			});
 		});
 
 		closeBtn.addEventListener("click", () => {
