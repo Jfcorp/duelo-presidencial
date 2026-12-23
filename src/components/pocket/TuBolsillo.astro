@@ -2,16 +2,39 @@
 import { MANDATES, getMandateBySlug } from "../../data/mandates";
 import {
 	DEFAULT_MONTHLY_SALARY_COP,
-	POCKET_ITEM_IDS,
 	POCKET_ITEMS_BY_MANDATE,
 	SALARY_PRESETS_COP,
 	calculatePocketPower,
 	type PocketItemId,
 } from "../../data/pocket";
-import { formatCutoffDate, getDataStatusMeta, type DataStatus } from "../../data/duel";
+import {
+	formatCutoffDate,
+	formatPlainDelta,
+	getIndicatorById,
+	getMandateRecord,
+	type IndicatorDef,
+	type IndicatorId,
+} from "../../data/duel";
 
 const defaultA = getMandateBySlug("petro-2022") ?? MANDATES[MANDATES.length - 2];
 const defaultB = getMandateBySlug("duque-2018") ?? MANDATES[MANDATES.length - 3];
+
+const ACTIVE_POCKET_ITEM_IDS: PocketItemId[] = ["dolares", "gasolina"];
+
+const ADMIN_INDICATOR_IDS: IndicatorId[] = [
+	"inflacion",
+	"desempleo",
+	"salario_minimo",
+	"pib",
+	"seguridad",
+	"pobreza",
+	"tasa_politica",
+	"deuda",
+	"ied",
+	"educacion",
+	"agro",
+	"turismo",
+];
 
 const ITEM_ICONS: Record<PocketItemId, string> = {
 	dolares: "💵",
@@ -20,31 +43,83 @@ const ITEM_ICONS: Record<PocketItemId, string> = {
 	arriendo: "🏠",
 };
 
-function badgeClasses(status: DataStatus | "invalid-salary"): string {
-	switch (status) {
-		case "verified":
-			return "bg-[var(--ink)] text-white";
-		case "provisional":
-			return "bg-[var(--paper)] text-[var(--ink)]";
-		case "methodology-break":
-			return "bg-[var(--warn-bg)] text-[var(--ink)]";
-		default:
-			return "bg-[var(--gr)] text-white";
-	}
-}
-
-const ACTIVE_POCKET_ITEM_IDS: PocketItemId[] = ["dolares", "gasolina"];
+const INDICATOR_ICONS: Record<IndicatorId, string> = {
+	inflacion: "🛒",
+	desempleo: "💼",
+	salario_minimo: "💰",
+	pib: "📈",
+	seguridad: "🛡️",
+	pobreza: "🏠",
+	tasa_politica: "🏦",
+	deuda: "🏛️",
+	ied: "🌎",
+	educacion: "📚",
+	agro: "🌱",
+	turismo: "✈️",
+	dolar: "💵",
+	gasolina: "⛽",
+};
 
 function formatCop(value: number): string {
-	return `$${Math.round(value).toLocaleString("es-CO")} COP`;
+	return `$${Math.round(value).toLocaleString("es-CO")}`;
 }
 
-function formatDeltaPct(pct: number | null): string {
-	if (pct === null || !Number.isFinite(pct)) return "";
-	const sign = pct > 0 ? "+" : pct < 0 ? "−" : "";
-	const abs = Math.abs(pct).toLocaleString("es-CO", { maximumFractionDigits: 1 });
-	const verb = pct > 0 ? "Rindió más" : pct < 0 ? "Rindió menos" : "Sin cambio";
-	return `${verb} (${sign}${abs}%)`;
+function formatUnitDiff(startUnits: number, endUnits: number, unitSingular: string, unitPlural: string): string {
+	const diff = endUnits - startUnits;
+	if (Math.abs(diff) < 0.05) return "Sin cambio";
+	const absVal = Math.abs(diff);
+	const fmt = absVal >= 10
+		? Math.round(absVal).toLocaleString("es-CO")
+		: absVal.toLocaleString("es-CO", { maximumFractionDigits: 1 });
+	const unit = absVal >= 0.95 && absVal < 1.05 ? unitSingular : unitPlural;
+	return diff > 0 ? `+${fmt} ${unit} más` : `−${fmt} ${unit} menos`;
+}
+
+function formatIndicatorReadout(
+	ind: IndicatorDef,
+	rec: ReturnType<typeof getMandateRecord>,
+): { headline: string; range: string } {
+	if (rec.value === null || rec.status === "unavailable") {
+		return { headline: "Sin dato", range: "No comparable" };
+	}
+	const fmt = (n: number, d = 1) => Math.abs(n).toLocaleString("es-CO", { maximumFractionDigits: d });
+	const hasRange = rec.startValue != null && rec.endValue != null;
+	const isZero = Math.abs(rec.value) < 0.05;
+
+	if (ind.id === "salario_minimo") {
+		return {
+			headline: isZero ? "Sin cambio" : rec.value > 0 ? `Ganó ${fmt(rec.value)}%` : `Perdió ${fmt(rec.value)}%`,
+			range: "en poder de compra",
+		};
+	}
+
+	const headline = formatPlainDelta(rec.value, ind, rec.status);
+	const pctIds: IndicatorId[] = ["inflacion", "desempleo", "pib", "deuda", "tasa_politica", "pobreza", "ied", "agro"];
+	if (hasRange && pctIds.includes(ind.id)) {
+		return { headline, range: `De ${fmt(rec.startValue!)}% a ${fmt(rec.endValue!)}%` };
+	}
+	if (ind.id === "seguridad" && hasRange) {
+		return { headline, range: `De ${fmt(rec.startValue!)} a ${fmt(rec.endValue!)} / 100 mil` };
+	}
+	if (ind.id === "educacion" && hasRange) {
+		return { headline, range: `De ${fmt(rec.startValue!, 0)} a ${fmt(rec.endValue!, 0)} PISA` };
+	}
+	return { headline, range: "" };
+}
+
+function compareWinner(
+	ind: IndicatorDef,
+	valA: number | null,
+	valB: number | null,
+	availA: boolean,
+	availB: boolean,
+): "a" | "b" | "tie" | null {
+	if (!availA || !availB || valA === null || valB === null) return null;
+	if (Math.abs(valA - valB) < 0.01) return "tie";
+	if (ind.direction === "lower-is-better") {
+		return valA < valB ? "a" : "b";
+	}
+	return valA > valB ? "a" : "b";
 }
 
 const initialCompareCards = ACTIVE_POCKET_ITEM_IDS.map((itemId) => {
@@ -53,12 +128,29 @@ const initialCompareCards = ACTIVE_POCKET_ITEM_IDS.map((itemId) => {
 	return {
 		itemId,
 		icon: ITEM_ICONS[itemId],
-		title: itemA.title,
+		title: itemId === "dolares" ? "Dólares" : "Gasolina corriente",
+		priceSubject: itemId === "dolares" ? "El dólar" : "El galón",
 		itemA,
 		itemB,
 		resA: calculatePocketPower(DEFAULT_MONTHLY_SALARY_COP, itemA),
 		resB: calculatePocketPower(DEFAULT_MONTHLY_SALARY_COP, itemB),
 	};
+});
+
+const initialAdminCards = ADMIN_INDICATOR_IDS.map((indId) => {
+	const ind = getIndicatorById(indId);
+	const recA = getMandateRecord(defaultA.slug, indId, "full");
+	const recB = getMandateRecord(defaultB.slug, indId, "full");
+	const readoutA = formatIndicatorReadout(ind, recA);
+	const readoutB = formatIndicatorReadout(ind, recB);
+	const winner = compareWinner(
+		ind,
+		recA.value,
+		recB.value,
+		recA.status !== "unavailable",
+		recB.status !== "unavailable",
+	);
+	return { ind, recA, recB, readoutA, readoutB, winner };
 });
 ---
 
@@ -69,7 +161,7 @@ const initialCompareCards = ACTIVE_POCKET_ITEM_IDS.map((itemId) => {
 >
 	<header class="mb-7 text-center">
 		<p class="inline-flex items-center gap-1.5 border-2 border-[var(--ink)] bg-[var(--cream)] px-3 py-1 font-sans text-xs font-extrabold tracking-[0.12em] text-[var(--ink)] uppercase shadow-[2px_2px_0_var(--ink)]">
-			CALCULADORA DE PODER DE COMPRA
+			CALCULADORA Y BALANCE DE GESTIÓN
 		</p>
 		<div class="mt-2.5">
 			<h1
@@ -79,274 +171,345 @@ const initialCompareCards = ACTIVE_POCKET_ITEM_IDS.map((itemId) => {
 				Tu bolsillo
 			</h1>
 		</div>
-		<p class="poster-subtitle mx-auto mt-2.5 max-w-[48ch] text-balance text-[clamp(18px,2.5vw,23px)]">
-			¿Cuántos dólares o galones de gasolina te alcanzaban al inicio y al final de cada gobierno?
+		<p class="poster-subtitle mx-auto mt-2.5 max-w-[52ch] text-balance text-[clamp(18px,2.5vw,23px)]">
+			Calcula cuánto te alcanzaba tu salario y compara todos los indicadores oficiales para evaluar cada gobierno.
 		</p>
 	</header>
 
 	<!-- Controls Panel -->
-	  <div class="poster-box mb-6 p-4 sm:p-6">
-	    <div class="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_auto]">
-	      <div class="border-2 border-[var(--ink)] bg-[var(--paper)]/28 p-3.5 sm:p-4">
-	        <label
-	          for="pocket-salary-input"
-	          class="block font-display text-base text-[var(--ink)] uppercase sm:text-lg"
-	        >
-	          Tu ingreso mensual en pesos (COP)
-	        </label>
-	        <div class="mt-2.5 flex flex-wrap items-center gap-3">
-	          <div class="relative min-w-[200px] flex-1 sm:max-w-xs">
-	            <span
-	              class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 font-display text-lg text-[var(--ink)]"
-	              aria-hidden="true"
-	            >
-	              $
-	            </span>
-	            <input
-	              id="pocket-salary-input"
-	              type="number"
-	              inputmode="numeric"
-	              min="1"
-	              step="10000"
-	              value={DEFAULT_MONTHLY_SALARY_COP}
-	              data-salary-input
-	              class="min-h-[48px] w-full border-[3px] border-[var(--ink)] bg-white py-2 pr-3 pl-8 font-display text-xl text-[var(--ink)]"
-	            />
-	          </div>
-	          <div class="flex flex-wrap gap-2" role="group" aria-label="Salarios sugeridos">
-	            {
-	              SALARY_PRESETS_COP.map((preset) => (
-	                <button
-	                  type="button"
-	                  data-salary-preset={preset.value}
-	                  aria-pressed={preset.value === DEFAULT_MONTHLY_SALARY_COP ? "true" : "false"}
-	                  class:list={[
-	                    "poster-btn min-h-[44px] px-3 py-1.5 font-sans text-xs font-extrabold tracking-wider sm:text-sm",
-	                    preset.value === DEFAULT_MONTHLY_SALARY_COP
-	                      ? "poster-btn-primary"
-	                      : "poster-btn-secondary",
-	                  ]}
-	                >
-	                  {preset.label}
-	                </button>
-	              ))
-	            }
-	          </div>
-	        </div>
-	        <p class="mt-2.5 font-sans text-xs font-extrabold text-[var(--ink)]" data-salary-hint aria-live="polite">
-	          Calculando con $1.750.905 COP al mes (1 SMMLV 2026).
-	        </p>
-	        <p class="mt-0.5 font-sans text-xs font-bold text-[var(--gr)]">
-	          Calculamos cuánto te alcanzaba con ese mismo salario al empezar y al terminar cada gobierno.
-	        </p>
-	      </div>
-
-	      <div class="flex flex-col justify-center gap-2 border-t-2 border-dashed border-[var(--ink)] pt-4 lg:border-t-0 lg:border-l-2 lg:pt-0 lg:pl-5">
-	        <span class="font-sans text-xs font-extrabold tracking-wider text-[var(--gr)] uppercase">
-	          Modo de vista
-	        </span>
-	        <div class="flex flex-wrap gap-2 lg:flex-col" role="group" aria-label="Modo de comparación">
-	          <button
-	            type="button"
-	            data-pocket-mode="compare"
-	            aria-pressed="true"
-	            class="poster-btn poster-btn-primary min-h-[44px] px-3.5 py-1.5 font-sans text-xs font-extrabold sm:text-sm"
-	          >
-	            Comparar 2 gobiernos
-	          </button>
-	          <button
-	            type="button"
-	            data-pocket-mode="single"
-	            aria-pressed="false"
-	            class="poster-btn poster-btn-secondary min-h-[44px] px-3.5 py-1.5 font-sans text-xs font-extrabold sm:text-sm"
-	          >
-	            Un solo gobierno
-	          </button>
-	        </div>
-	      </div>
-	    </div>
-
-	    <div
-	      class="mt-5 grid grid-cols-1 gap-4 border-t-2 border-dashed border-[var(--ink)] pt-4 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]"
-	      data-mandate-selectors
-	    >
-	      <div>
-	        <label
-	          for="pocket-mandate-a"
-	          class="flex items-center gap-1.5 font-sans text-xs font-extrabold tracking-wider text-[var(--ink)] uppercase"
-	        >
-	          <span class="poster-badge pattern-blue text-white" data-label-a>◆ GOBIERNO A</span>
-	          <span>Recibió vs entregó</span>
-	        </label>
-	        <select
-	          id="pocket-mandate-a"
-	          data-mandate-a
-	          class="mt-1.5 min-h-[44px] w-full border-[3px] border-[var(--ink)] bg-white px-3 py-2 font-sans text-base font-extrabold text-[var(--ink)]"
-	        >
-	          {
-	            MANDATES.map((m) => (
-	              <option value={m.slug} selected={m.slug === defaultA.slug}>
-	                {m.name} ({m.period})
-	              </option>
-	            ))
-	          }
-	        </select>
-	      </div>
-
-	      <span class="hidden sm:inline-flex sm:h-[44px] sm:items-center sm:justify-center sm:self-end sm:px-2 font-display text-lg text-[var(--red-ink)]" aria-hidden="true">VS</span>
-
-	      <div data-mandate-b-wrap>
-	        <label
-	          for="pocket-mandate-b"
-	          class="flex items-center gap-1.5 font-sans text-xs font-extrabold tracking-wider text-[var(--ink)] uppercase"
-	        >
-	          <span class="poster-badge pattern-red text-white">▲ GOBIERNO B</span>
-	          <span>Comparar contra</span>
-	        </label>
-	        <select
-	          id="pocket-mandate-b"
-	          data-mandate-b
-	          class="mt-1.5 min-h-[44px] w-full border-[3px] border-[var(--ink)] bg-white px-3 py-2 font-sans text-base font-extrabold text-[var(--ink)]"
-	        >
-	          {
-	            MANDATES.map((m) => (
-	              <option value={m.slug} selected={m.slug === defaultB.slug}>
-	                {m.name} ({m.period})
-	              </option>
-	            ))
-	          }
-	        </select>
-	      </div>
-	    </div>
-	  </div>
-
-	<!-- Results Grid -->
-	<div class="grid grid-cols-1 gap-5 md:grid-cols-2" data-pocket-cards>
-		{
-			initialCompareCards.map(({ itemId, icon, title, itemA, itemB, resA, resB }) => {
-				const metaA = getDataStatusMeta(itemA.status);
-				const metaB = getDataStatusMeta(itemB.status);
-				return (
-					<article
-						class="poster-box-sm flex flex-col justify-between !bg-white p-4 sm:p-5"
-						data-pocket-card={itemId}
-					>
-						<div>
-							<div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-dashed border-[var(--ink)] pb-2.5">
-								<h2 class="flex items-center gap-2 font-display text-xl text-[var(--ink)] uppercase sm:text-2xl">
-									<span aria-hidden="true">{icon}</span>
-									<span>{title}</span>
-								</h2>
+	<div class="poster-box mb-6 p-4 sm:p-6">
+		<div class="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_auto]">
+			<div class="border-2 border-[var(--ink)] bg-[var(--paper)]/28 p-3.5 sm:p-4">
+				<label
+					for="pocket-salary-input"
+					class="block font-display text-base text-[var(--ink)] uppercase sm:text-lg"
+				>
+					Tu ingreso mensual en pesos (COP)
+				</label>
+				<div class="mt-2.5 flex flex-wrap items-center gap-3">
+					<div class="relative min-w-[200px] flex-1 sm:max-w-xs">
+						<span
+							class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 font-display text-lg text-[var(--ink)]"
+							aria-hidden="true"
+						>
+							$
+						</span>
+						<input
+							id="pocket-salary-input"
+							type="number"
+							inputmode="numeric"
+							min="1"
+							step="10000"
+							value={DEFAULT_MONTHLY_SALARY_COP}
+							data-salary-input
+							class="min-h-[48px] w-full border-[3px] border-[var(--ink)] bg-white py-2 pr-3 pl-8 font-display text-xl text-[var(--ink)]"
+						/>
+					</div>
+					<div class="flex flex-wrap gap-2" role="group" aria-label="Salarios sugeridos">
+						{
+							SALARY_PRESETS_COP.map((preset) => (
 								<button
 									type="button"
-									data-pocket-source={itemId}
-									class="poster-btn poster-btn-secondary min-h-[44px] min-w-[44px] px-3 py-1 font-sans text-xs font-extrabold"
+									data-salary-preset={preset.value}
+									aria-pressed={preset.value === DEFAULT_MONTHLY_SALARY_COP ? "true" : "false"}
+									class:list={[
+										"poster-btn min-h-[44px] px-3 py-1.5 font-sans text-xs font-extrabold tracking-wider sm:text-sm",
+										preset.value === DEFAULT_MONTHLY_SALARY_COP
+											? "poster-btn-primary"
+											: "poster-btn-secondary",
+									]}
 								>
-									Fuente
+									{preset.label}
 								</button>
-							</div>
+							))
+						}
+					</div>
+				</div>
+				<p class="mt-2.5 font-sans text-xs font-extrabold text-[var(--ink)]" data-salary-hint aria-live="polite">
+					Calculando con $1.750.905 COP al mes (1 SMMLV 2026).
+				</p>
+				<p class="mt-0.5 font-sans text-xs font-bold text-[var(--gr)]">
+					Calculamos cuánto te alcanzaba con ese mismo salario al empezar y al terminar cada gobierno.
+				</p>
+			</div>
 
-							<div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2" data-pocket-card-body>
-								<div class="border-2 border-[var(--ink)] bg-[var(--cream)] p-3">
-									<div class="flex flex-wrap items-center justify-between gap-1">
-										<span class="poster-badge pattern-blue text-white">◆ {defaultA.shortName}</span>
-										<span class:list={["poster-badge", badgeClasses(itemA.status)]}>{metaA.label}</span>
-									</div>
-									{resA.status === "unavailable" || resA.startUnits === null || resA.endUnits === null ? (
-										<div class="mt-3">
-											<p class="font-display text-xl text-[var(--ink)]">Sin dato comparable</p>
-											<p class="mt-1 font-sans text-xs font-bold text-[var(--gr)]">
-												{itemA.methodologyNote ?? "No hay precio oficial único comparable para este cuatrienio."}
-											</p>
-										</div>
-									) : (
-										<div class="mt-2.5 space-y-2">
-											<div>
-												<p class="font-sans text-[11px] font-extrabold text-[var(--gr)] uppercase">Recibió (inicio)</p>
-												<p class="font-display text-2xl leading-none text-[var(--ink)]">{resA.labelStart}</p>
-												<p class="mt-0.5 font-sans text-xs font-bold text-[var(--gr)]">Precio ref.: {formatCop(itemA.startPriceCop!)}</p>
-											</div>
-											<div>
-												<p class="font-sans text-[11px] font-extrabold text-[var(--gr)] uppercase">Entregó (corte)</p>
-												<p class="font-display text-2xl leading-none text-[var(--ink)]">{resA.labelEnd}</p>
-												<p class="mt-0.5 font-sans text-xs font-bold text-[var(--gr)]">Precio ref.: {formatCop(itemA.endPriceCop!)}</p>
-											</div>
-										</div>
-										<div class="mt-2.5 border-t border-dashed border-[var(--ink)] pt-2">
-											<p
-												class:list={[
-													"font-sans text-xs font-extrabold",
-													(resA.netChangePct ?? 0) > 0
-														? "text-[var(--blue)]"
-														: (resA.netChangePct ?? 0) < 0
-															? "text-[var(--red-ink)]"
-															: "text-[var(--ink)]",
-												]}
-											>
-												{formatDeltaPct(resA.netChangePct)}
-											</p>
-											<p class="mt-0.5 font-sans text-xs font-bold text-[var(--gr)]">
-												Corte: {formatCutoffDate(itemA.cutoffDate)}
-											</p>
-										</div>
-									)}
-								</div>
+			<div class="flex flex-col justify-center gap-2 border-t-2 border-dashed border-[var(--ink)] pt-4 lg:border-t-0 lg:border-l-2 lg:pt-0 lg:pl-5">
+				<span class="font-sans text-xs font-extrabold tracking-wider text-[var(--gr)] uppercase">
+					Modo de vista
+				</span>
+				<div class="flex flex-wrap gap-2 lg:flex-col" role="group" aria-label="Modo de comparación">
+					<button
+						type="button"
+						data-pocket-mode="compare"
+						aria-pressed="true"
+						class="poster-btn poster-btn-primary min-h-[44px] px-3.5 py-1.5 font-sans text-xs font-extrabold sm:text-sm"
+					>
+						Comparar 2 gobiernos
+					</button>
+					<button
+						type="button"
+						data-pocket-mode="single"
+						aria-pressed="false"
+						class="poster-btn poster-btn-secondary min-h-[44px] px-3.5 py-1.5 font-sans text-xs font-extrabold sm:text-sm"
+					>
+						Un solo gobierno
+					</button>
+				</div>
+			</div>
+		</div>
 
-								<div class="border-2 border-[var(--ink)] bg-[var(--cream)] p-3">
-									<div class="flex flex-wrap items-center justify-between gap-1">
-										<span class="poster-badge pattern-red text-white">▲ {defaultB.shortName}</span>
-										<span class:list={["poster-badge", badgeClasses(itemB.status)]}>{metaB.label}</span>
-									</div>
-									{resB.status === "unavailable" || resB.startUnits === null || resB.endUnits === null ? (
-										<div class="mt-3">
-											<p class="font-display text-xl text-[var(--ink)]">Sin dato comparable</p>
-											<p class="mt-1 font-sans text-xs font-bold text-[var(--gr)]">
-												{itemB.methodologyNote ?? "No hay precio oficial único comparable para este cuatrienio."}
-											</p>
-										</div>
-									) : (
-										<div class="mt-2.5 space-y-2">
-											<div>
-												<p class="font-sans text-[11px] font-extrabold text-[var(--gr)] uppercase">Recibió (inicio)</p>
-												<p class="font-display text-2xl leading-none text-[var(--ink)]">{resB.labelStart}</p>
-												<p class="mt-0.5 font-sans text-xs font-bold text-[var(--gr)]">Precio ref.: {formatCop(itemB.startPriceCop!)}</p>
-											</div>
-											<div>
-												<p class="font-sans text-[11px] font-extrabold text-[var(--gr)] uppercase">Entregó (corte)</p>
-												<p class="font-display text-2xl leading-none text-[var(--ink)]">{resB.labelEnd}</p>
-												<p class="mt-0.5 font-sans text-xs font-bold text-[var(--gr)]">Precio ref.: {formatCop(itemB.endPriceCop!)}</p>
-											</div>
-										</div>
-										<div class="mt-2.5 border-t border-dashed border-[var(--ink)] pt-2">
-											<p
-												class:list={[
-													"font-sans text-xs font-extrabold",
-													(resB.netChangePct ?? 0) > 0
-														? "text-[var(--blue)]"
-														: (resB.netChangePct ?? 0) < 0
-															? "text-[var(--red-ink)]"
-															: "text-[var(--ink)]",
-												]}
-											>
-												{formatDeltaPct(resB.netChangePct)}
-											</p>
-											<p class="mt-0.5 font-sans text-xs font-bold text-[var(--gr)]">
-												Corte: {formatCutoffDate(itemB.cutoffDate)}
-											</p>
-										</div>
-									)}
-								</div>
-							</div>
+		<div
+			class="mt-5 grid grid-cols-1 gap-4 border-t-2 border-dashed border-[var(--ink)] pt-4 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]"
+			data-mandate-selectors
+		>
+			<div>
+				<label
+					for="pocket-mandate-a"
+					class="flex items-center gap-1.5 font-sans text-xs font-extrabold tracking-wider text-[var(--ink)] uppercase"
+				>
+					<span class="poster-badge pattern-blue text-white" data-label-a>◆ GOBIERNO A</span>
+					<span>Al empezar vs al terminar</span>
+				</label>
+				<select
+					id="pocket-mandate-a"
+					data-mandate-a
+					class="mt-1.5 min-h-[44px] w-full border-[3px] border-[var(--ink)] bg-white px-3 py-2 font-sans text-base font-extrabold text-[var(--ink)]"
+				>
+					{
+						MANDATES.map((m) => (
+							<option value={m.slug} selected={m.slug === defaultA.slug}>
+								{m.name} ({m.period})
+							</option>
+						))
+					}
+				</select>
+			</div>
+
+			<span class="hidden font-display text-lg text-[var(--red-ink)] sm:inline-flex sm:h-[44px] sm:items-center sm:justify-center sm:self-end sm:px-2" data-vs-divider aria-hidden="true">VS</span>
+
+			<div data-mandate-b-wrap>
+				<label
+					for="pocket-mandate-b"
+					class="flex items-center gap-1.5 font-sans text-xs font-extrabold tracking-wider text-[var(--ink)] uppercase"
+				>
+					<span class="poster-badge pattern-red text-white">▲ GOBIERNO B</span>
+					<span>Comparar contra</span>
+				</label>
+				<select
+					id="pocket-mandate-b"
+					data-mandate-b
+					class="mt-1.5 min-h-[44px] w-full border-[3px] border-[var(--ink)] bg-white px-3 py-2 font-sans text-base font-extrabold text-[var(--ink)]"
+				>
+					{
+						MANDATES.map((m) => (
+							<option value={m.slug} selected={m.slug === defaultB.slug}>
+								{m.name} ({m.period})
+							</option>
+						))
+					}
+				</select>
+			</div>
+		</div>
+	</div>
+
+	<!-- Section 1: Direct Salary Purchasing Power (Dollars & Gasoline) -->
+	<div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+		<div>
+			<h2 class="font-display text-xl text-[var(--ink)] uppercase sm:text-2xl">
+				1. ¿Para cuánto te alcanzaba tu salario?
+			</h2>
+			<p class="font-sans text-xs font-bold text-[var(--gr)] sm:text-sm">
+				Conversión directa con tu ingreso mensual en dólares y galones de gasolina al empezar vs al terminar cada gobierno.
+			</p>
+		</div>
+	</div>
+
+	<div class="grid grid-cols-1 gap-5 md:grid-cols-2" data-pocket-cards>
+		{
+			initialCompareCards.map(({ itemId, icon, title, priceSubject, itemA, itemB, resA, resB }) => (
+				<article
+					class="poster-box-sm flex flex-col justify-between !bg-white p-4 sm:p-5"
+					data-pocket-card={itemId}
+				>
+					<div>
+						<div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--ink)]/15 pb-2.5">
+							<h3 class="flex items-center gap-2 font-display text-xl text-[var(--ink)] uppercase sm:text-2xl">
+								<span aria-hidden="true">{icon}</span>
+								<span>{title}</span>
+							</h3>
+							<button
+								type="button"
+								data-pocket-source={itemId}
+								class="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center px-2 font-sans text-xs font-extrabold tracking-wider text-[var(--ink)] uppercase underline decoration-2 underline-offset-4 hover:text-[var(--blue)]"
+							>
+								Fuente
+							</button>
 						</div>
-					</article>
-				);
-			})
+
+						<div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2" data-pocket-card-body>
+							{[
+								{ m: defaultA, item: itemA, res: resA, isBlue: true },
+								{ m: defaultB, item: itemB, res: resB, isBlue: false },
+							].map(({ m, item, res, isBlue }) => {
+								const pct = res.netChangePct ?? 0;
+								const pctSign = pct > 0 ? "+" : pct < 0 ? "−" : "";
+								const pctFmt = Math.abs(pct).toLocaleString("es-CO", { maximumFractionDigits: 1 });
+								const verdictCls =
+									pct > 0
+										? "text-[var(--blue)]"
+										: pct < 0
+											? "text-[var(--red-ink)]"
+											: "text-[var(--ink)]";
+								return (
+									<div class="flex flex-col justify-between border-2 border-[var(--ink)] bg-[var(--cream)] p-3">
+										<div class="flex flex-wrap items-center justify-between gap-1">
+											<span class:list={["poster-badge text-white", isBlue ? "pattern-blue" : "pattern-red"]}>
+												{isBlue ? `◆ ${m.shortName}` : `▲ ${m.shortName}`}
+											</span>
+											{item.status === "provisional" && (
+												<span class="poster-badge bg-[var(--paper)] text-[var(--ink)]">⏳ En curso</span>
+											)}
+											{item.status === "methodology-break" && (
+												<span class="poster-badge bg-[var(--warn-bg)] text-[var(--ink)]">⇄ Serie unida</span>
+											)}
+										</div>
+
+										{res.status === "unavailable" || res.startUnits === null || res.endUnits === null ? (
+											<div class="mt-3">
+												<p class="font-display text-lg text-[var(--ink)]">Sin dato oficial</p>
+												<p class="mt-1 font-sans text-xs font-bold text-[var(--gr)]">
+													{item.methodologyNote ?? "No hay precio oficial único comparable para este gobierno."}
+												</p>
+											</div>
+										) : (
+											<>
+												<div class="mt-2.5">
+													<p class:list={["font-display text-xl leading-tight tabular-nums", verdictCls]}>
+														{formatUnitDiff(res.startUnits, res.endUnits, item.unitSingular, item.unitLabel)}
+													</p>
+													<p class:list={["mt-0.5 font-sans text-xs font-extrabold tabular-nums", verdictCls]}>
+														{pct > 0
+															? `Tu plata rindió ${pctSign}${pctFmt}% más`
+															: pct < 0
+																? `Tu plata rindió ${pctSign}${pctFmt}% menos`
+																: "Sin cambio en poder de compra"}
+													</p>
+												</div>
+
+												<div class="mt-2.5 grid grid-cols-2 gap-2 border-t border-[var(--ink)]/15 pt-2 tabular-nums">
+													<div>
+														<p class="font-sans text-[10px] font-extrabold text-[var(--gr)] uppercase">Al empezar</p>
+														<p class="font-display text-base leading-tight text-[var(--ink)]">{res.labelStart}</p>
+													</div>
+													<div>
+														<p class="font-sans text-[10px] font-extrabold text-[var(--gr)] uppercase">Al terminar</p>
+														<p class="font-display text-base leading-tight text-[var(--ink)]">{res.labelEnd}</p>
+													</div>
+												</div>
+
+												<p class="mt-2 border-t border-dashed border-[var(--ink)]/30 pt-1.5 font-sans text-xs font-bold text-[var(--gr)] tabular-nums">
+													{priceSubject} pasó de {formatCop(item.startPriceCop!)} a {formatCop(item.endPriceCop!)}
+												</p>
+											</>
+										)}
+									</div>
+								);
+							})}
+						</div>
+					</div>
+				</article>
+			))
 		}
 	</div>
 
-	<div class="poster-box-sm mt-6 !bg-[var(--cream)] p-4">
-		<p class="font-sans text-sm leading-snug font-bold text-[var(--ink)]">
-			<strong>Rigor de datos:</strong> En <strong>Mercados</strong> y <strong>Arriendo</strong> el DANE publica variaciones porcentuales del IPC y no un precio único nacional en pesos por canasta o canon. Por eso se muestran explícitamente como <em>Sin dato comparable</em> en lugar de inventar precios.
+	<!-- Section 2: Full Administration Scorecard (All 12 Remaining Official Indicators) -->
+	<div class="mt-8 mb-3 flex flex-wrap items-baseline justify-between gap-2">
+		<div>
+			<h2 class="font-display text-xl text-[var(--ink)] uppercase sm:text-2xl">
+				2. Balance completo de la administración (12 indicadores)
+			</h2>
+			<p class="font-sans text-xs font-bold text-[var(--gr)] sm:text-sm">
+				Todos los frentes clave —costo de vida, empleo, salario mínimo, seguridad, pobreza, crecimiento y más— para evaluar a cada presidente.
+			</p>
+		</div>
+	</div>
+
+	<div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3" data-admin-cards>
+		{
+			initialAdminCards.map(({ ind, recA, recB, readoutA, readoutB, winner }) => (
+				<article
+					class="poster-box-sm flex flex-col justify-between !bg-white p-4"
+					data-admin-card={ind.id}
+				>
+					<div>
+						<div class="flex items-start justify-between gap-2 border-b border-[var(--ink)]/15 pb-2.5">
+							<div class="min-w-0">
+								<h3 class="flex items-center gap-1.5 font-display text-lg leading-tight text-[var(--ink)] uppercase">
+									<span aria-hidden="true">{INDICATOR_ICONS[ind.id]}</span>
+									<span>{ind.title}</span>
+								</h3>
+								<p class="mt-0.5 font-sans text-xs font-semibold text-[var(--gr)]">{ind.question}</p>
+							</div>
+							{winner === "a" && (
+								<span class="poster-badge pattern-blue shrink-0 px-2 py-0.5 text-[10px] text-white">
+									◆ Mejor {defaultA.shortName}
+								</span>
+							)}
+							{winner === "b" && (
+								<span class="poster-badge pattern-red shrink-0 px-2 py-0.5 text-[10px] text-white">
+									▲ Mejor {defaultB.shortName}
+								</span>
+							)}
+							{winner === "tie" && (
+								<span class="poster-badge pattern-tie shrink-0 px-2 py-0.5 text-[10px] text-white">
+									= Empate
+								</span>
+							)}
+						</div>
+
+						<div class="mt-3 grid grid-cols-2 divide-x divide-[var(--ink)]/15 tabular-nums">
+							<div class="pr-2.5">
+								<p class="font-sans text-[11px] font-extrabold tracking-wide text-[var(--blue)] uppercase">
+									◆ {defaultA.shortName}
+								</p>
+								<p class="mt-1 font-display text-lg leading-tight text-[var(--ink)]">{readoutA.headline}</p>
+								{readoutA.range && (
+									<p class="mt-0.5 font-sans text-xs font-bold text-[var(--gr)]">{readoutA.range}</p>
+								)}
+							</div>
+							<div class="pl-2.5">
+								<p class="font-sans text-[11px] font-extrabold tracking-wide text-[var(--red-ink)] uppercase">
+									▲ {defaultB.shortName}
+								</p>
+								<p class="mt-1 font-display text-lg leading-tight text-[var(--ink)]">{readoutB.headline}</p>
+								{readoutB.range && (
+									<p class="mt-0.5 font-sans text-xs font-bold text-[var(--gr)]">{readoutB.range}</p>
+								)}
+							</div>
+						</div>
+					</div>
+
+					<div class="mt-3 flex items-center justify-between gap-2 border-t border-[var(--ink)]/15 pt-2">
+						<span class="font-sans text-[11px] font-semibold text-[var(--gr)]">
+							{ind.hint}
+						</span>
+						<button
+							type="button"
+							data-admin-source={ind.id}
+							aria-label={`Fuente de ${ind.title}`}
+							class="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center px-2 font-sans text-xs font-extrabold tracking-wider text-[var(--ink)] uppercase underline decoration-2 underline-offset-4 hover:text-[var(--blue)]"
+						>
+							Fuente
+						</button>
+					</div>
+				</article>
+			))
+		}
+	</div>
+
+	<div class="mt-6 border-2 border-dashed border-[var(--ink)]/60 bg-[var(--cream)] p-4">
+		<p class="font-sans text-xs leading-relaxed font-bold text-[var(--ink)] sm:text-sm">
+			<strong>Nota de rigor:</strong> En la calculadora de salario solo convertimos a unidades los bienes con precio oficial único nacional en pesos (<strong>Dólares</strong> y <strong>Gasolina</strong>). Para el resto del costo de vida y la gestión (inflación, salario mínimo, empleo, seguridad, pobreza, etc.) mostramos los <strong>12 indicadores oficiales</strong> sin inventar precios de canasta ni arriendo.
 		</p>
 	</div>
 </section>
@@ -355,13 +518,19 @@ const initialCompareCards = ACTIVE_POCKET_ITEM_IDS.map((itemId) => {
 	import { MANDATES, getMandateBySlug, type MandateSlug } from "../../data/mandates";
 	import {
 		DEFAULT_MONTHLY_SALARY_COP,
-		POCKET_ITEM_IDS,
 		POCKET_ITEMS_BY_MANDATE,
 		calculatePocketPower,
 		type PocketBasketItem,
 		type PocketItemId,
 	} from "../../data/pocket";
-	import { formatCutoffDate, getDataStatusMeta, type DataStatus } from "../../data/duel";
+	import {
+		formatCutoffDate,
+		formatPlainDelta,
+		getIndicatorById,
+		getMandateRecord,
+		type IndicatorDef,
+		type IndicatorId,
+	} from "../../data/duel";
 
 	const root = document.querySelector<HTMLElement>("[data-pocket-root]");
 	if (root) {
@@ -373,16 +542,49 @@ const initialCompareCards = ACTIVE_POCKET_ITEM_IDS.map((itemId) => {
 		const selectB = root.querySelector<HTMLSelectElement>("[data-mandate-b]")!;
 		const selectorsWrap = root.querySelector<HTMLElement>("[data-mandate-selectors]")!;
 		const wrapB = root.querySelector<HTMLElement>("[data-mandate-b-wrap]")!;
+		const vsDivider = root.querySelector<HTMLElement>("[data-vs-divider]");
 		const labelA = root.querySelector<HTMLElement>("[data-label-a]")!;
 		const cardsContainer = root.querySelector<HTMLElement>("[data-pocket-cards]")!;
+		const adminContainer = root.querySelector<HTMLElement>("[data-admin-cards]")!;
 
 		const ACTIVE_POCKET_ITEM_IDS: PocketItemId[] = ["dolares", "gasolina"];
+		const ADMIN_INDICATOR_IDS: IndicatorId[] = [
+			"inflacion",
+			"desempleo",
+			"salario_minimo",
+			"pib",
+			"seguridad",
+			"pobreza",
+			"tasa_politica",
+			"deuda",
+			"ied",
+			"educacion",
+			"agro",
+			"turismo",
+		];
 
 		const ITEM_ICONS: Record<PocketItemId, string> = {
 			dolares: "💵",
 			gasolina: "⛽",
 			mercados: "🛒",
 			arriendo: "🏠",
+		};
+
+		const INDICATOR_ICONS: Record<IndicatorId, string> = {
+			inflacion: "🛒",
+			desempleo: "💼",
+			salario_minimo: "💰",
+			pib: "📈",
+			seguridad: "🛡️",
+			pobreza: "🏠",
+			tasa_politica: "🏦",
+			deuda: "🏛️",
+			ied: "🌎",
+			educacion: "📚",
+			agro: "🌱",
+			turismo: "✈️",
+			dolar: "💵",
+			gasolina: "⛽",
 		};
 
 		const validSlugs = new Set(MANDATES.map((m) => m.slug));
@@ -398,7 +600,6 @@ const initialCompareCards = ACTIVE_POCKET_ITEM_IDS.map((itemId) => {
 			mandateB: "duque-2018",
 		};
 
-		// Optional URL hydration
 		const params = new URLSearchParams(window.location.search);
 		const urlSalary = Number(params.get("salario"));
 		if (Number.isFinite(urlSalary) && urlSalary > 0) state.salary = Math.round(urlSalary);
@@ -425,39 +626,80 @@ const initialCompareCards = ACTIVE_POCKET_ITEM_IDS.map((itemId) => {
 				.replace(/'/g, "&#39;");
 		}
 
-		function badgeClasses(status: DataStatus | "invalid-salary"): string {
-			switch (status) {
-				case "verified":
-					return "bg-[var(--ink)] text-white";
-				case "provisional":
-					return "bg-[var(--paper)] text-[var(--ink)]";
-				case "methodology-break":
-					return "bg-[var(--warn-bg)] text-[var(--ink)]";
-				default:
-					return "bg-[var(--gr)] text-white";
-			}
-		}
-
 		function formatCop(value: number): string {
-			return `$${Math.round(value).toLocaleString("es-CO")} COP`;
+			return `$${Math.round(value).toLocaleString("es-CO")}`;
 		}
 
-		function formatDeltaPct(pct: number | null): string {
-			if (pct === null || !Number.isFinite(pct)) return "";
-			const sign = pct > 0 ? "+" : pct < 0 ? "−" : "";
-			const abs = Math.abs(pct).toLocaleString("es-CO", { maximumFractionDigits: 1 });
-			const verb = pct > 0 ? "Rindió más" : pct < 0 ? "Rindió menos" : "Sin cambio";
-			return `${verb} (${sign}${abs}%)`;
+		function formatUnitDiff(startUnits: number, endUnits: number, unitSingular: string, unitPlural: string): string {
+			const diff = endUnits - startUnits;
+			if (Math.abs(diff) < 0.05) return "Sin cambio";
+			const absVal = Math.abs(diff);
+			const fmt = absVal >= 10
+				? Math.round(absVal).toLocaleString("es-CO")
+				: absVal.toLocaleString("es-CO", { maximumFractionDigits: 1 });
+			const unit = absVal >= 0.95 && absVal < 1.05 ? unitSingular : unitPlural;
+			return diff > 0 ? `+${fmt} ${unit} más` : `−${fmt} ${unit} menos`;
+		}
+
+		function formatIndicatorReadout(
+			ind: IndicatorDef,
+			rec: ReturnType<typeof getMandateRecord>,
+		): { headline: string; range: string } {
+			if (rec.value === null || rec.status === "unavailable") {
+				return { headline: "Sin dato", range: "No comparable" };
+			}
+			const fmt = (n: number, d = 1) => Math.abs(n).toLocaleString("es-CO", { maximumFractionDigits: d });
+			const hasRange = rec.startValue != null && rec.endValue != null;
+			const isZero = Math.abs(rec.value) < 0.05;
+
+			if (ind.id === "salario_minimo") {
+				return {
+					headline: isZero ? "Sin cambio" : rec.value > 0 ? `Ganó ${fmt(rec.value)}%` : `Perdió ${fmt(rec.value)}%`,
+					range: "en poder de compra",
+				};
+			}
+
+			const headline = formatPlainDelta(rec.value, ind, rec.status);
+			const pctIds: IndicatorId[] = ["inflacion", "desempleo", "pib", "deuda", "tasa_politica", "pobreza", "ied", "agro"];
+			if (hasRange && pctIds.includes(ind.id)) {
+				return { headline, range: `De ${fmt(rec.startValue!)}% a ${fmt(rec.endValue!)}%` };
+			}
+			if (ind.id === "seguridad" && hasRange) {
+				return { headline, range: `De ${fmt(rec.startValue!)} a ${fmt(rec.endValue!)} / 100 mil` };
+			}
+			if (ind.id === "educacion" && hasRange) {
+				return { headline, range: `De ${fmt(rec.startValue!, 0)} a ${fmt(rec.endValue!, 0)} PISA` };
+			}
+			return { headline, range: "" };
+		}
+
+		function compareWinner(
+			ind: IndicatorDef,
+			valA: number | null,
+			valB: number | null,
+			availA: boolean,
+			availB: boolean,
+		): "a" | "b" | "tie" | null {
+			if (!availA || !availB || valA === null || valB === null) return null;
+			if (Math.abs(valA - valB) < 0.01) return "tie";
+			if (ind.direction === "lower-is-better") {
+				return valA < valB ? "a" : "b";
+			}
+			return valA > valB ? "a" : "b";
 		}
 
 		function renderMandateBlock(
-			slug: MandateSlug,
 			item: PocketBasketItem,
 			sideTagHtml: string,
+			priceSubject: string,
 		): string {
 			const res = calculatePocketPower(state.salary, item);
-			const meta = getDataStatusMeta(item.status);
-			const badgeCls = badgeClasses(res.status === "invalid-salary" ? "unavailable" : item.status);
+			const exceptionBadge =
+				item.status === "provisional"
+					? `<span class="poster-badge bg-[var(--paper)] text-[var(--ink)]">⏳ En curso</span>`
+					: item.status === "methodology-break"
+						? `<span class="poster-badge bg-[var(--warn-bg)] text-[var(--ink)]">⇄ Serie unida</span>`
+						: "";
 
 			if (res.status === "invalid-salary") {
 				return `
@@ -476,49 +718,58 @@ const initialCompareCards = ACTIVE_POCKET_ITEM_IDS.map((itemId) => {
 					<div class="border-2 border-[var(--ink)] bg-[var(--cream)] p-3">
 						<div class="flex flex-wrap items-center justify-between gap-1">
 							${sideTagHtml}
-							<span class="poster-badge ${badgeCls}">${escapeHtml(meta.label)}</span>
 						</div>
-						<p class="mt-3 font-display text-xl text-[var(--ink)]">Sin dato comparable</p>
+						<p class="mt-3 font-display text-lg text-[var(--ink)]">Sin dato oficial</p>
 						<p class="mt-1 font-sans text-xs font-bold text-[var(--gr)]">
 							${escapeHtml(item.methodologyNote ?? "No hay precio oficial único comparable para este gobierno.")}
-						</p>
-						<p class="mt-2 font-sans text-xs font-extrabold text-[var(--ink)]">
-							Corte: ${escapeHtml(formatCutoffDate(item.cutoffDate))}
 						</p>
 					</div>
 				`;
 			}
 
-			const deltaSummary = formatDeltaPct(res.netChangePct);
-			const deltaColor =
-				(res.netChangePct ?? 0) > 0
+			const pct = res.netChangePct ?? 0;
+			const pctSign = pct > 0 ? "+" : pct < 0 ? "−" : "";
+			const pctFmt = Math.abs(pct).toLocaleString("es-CO", { maximumFractionDigits: 1 });
+			const verdictCls =
+				pct > 0
 					? "text-[var(--blue)]"
-					: (res.netChangePct ?? 0) < 0
+					: pct < 0
 						? "text-[var(--red-ink)]"
 						: "text-[var(--ink)]";
+			const pctLine =
+				pct > 0
+					? `Tu plata rindió ${pctSign}${pctFmt}% más`
+					: pct < 0
+						? `Tu plata rindió ${pctSign}${pctFmt}% menos`
+						: "Sin cambio en poder de compra";
 
 			return `
-				<div class="border-2 border-[var(--ink)] bg-[var(--cream)] p-3">
+				<div class="flex flex-col justify-between border-2 border-[var(--ink)] bg-[var(--cream)] p-3">
 					<div class="flex flex-wrap items-center justify-between gap-1">
 						${sideTagHtml}
-						<span class="poster-badge ${badgeCls}">${escapeHtml(meta.label)}</span>
+						${exceptionBadge}
 					</div>
-					<div class="mt-2.5 space-y-2">
+					<div class="mt-2.5">
+						<p class="font-display text-xl leading-tight tabular-nums ${verdictCls}">
+							${escapeHtml(formatUnitDiff(res.startUnits, res.endUnits, item.unitSingular, item.unitLabel))}
+						</p>
+						<p class="mt-0.5 font-sans text-xs font-extrabold tabular-nums ${verdictCls}">
+							${escapeHtml(pctLine)}
+						</p>
+					</div>
+					<div class="mt-2.5 grid grid-cols-2 gap-2 border-t border-[var(--ink)]/15 pt-2 tabular-nums">
 						<div>
-							<p class="font-sans text-[11px] font-extrabold text-[var(--gr)] uppercase">Recibió (inicio)</p>
-							<p class="font-display text-2xl leading-none text-[var(--ink)]">${escapeHtml(res.labelStart)}</p>
-							<p class="mt-0.5 font-sans text-xs font-bold text-[var(--gr)]">Precio ref.: ${escapeHtml(formatCop(item.startPriceCop!))}</p>
+							<p class="font-sans text-[10px] font-extrabold text-[var(--gr)] uppercase">Al empezar</p>
+							<p class="font-display text-base leading-tight text-[var(--ink)]">${escapeHtml(res.labelStart)}</p>
 						</div>
 						<div>
-							<p class="font-sans text-[11px] font-extrabold text-[var(--gr)] uppercase">Entregó (corte)</p>
-							<p class="font-display text-2xl leading-none text-[var(--ink)]">${escapeHtml(res.labelEnd)}</p>
-							<p class="mt-0.5 font-sans text-xs font-bold text-[var(--gr)]">Precio ref.: ${escapeHtml(formatCop(item.endPriceCop!))}</p>
+							<p class="font-sans text-[10px] font-extrabold text-[var(--gr)] uppercase">Al terminar</p>
+							<p class="font-display text-base leading-tight text-[var(--ink)]">${escapeHtml(res.labelEnd)}</p>
 						</div>
 					</div>
-					<div class="mt-2.5 border-t border-dashed border-[var(--ink)] pt-2">
-						<p class="font-sans text-xs font-extrabold ${deltaColor}">${escapeHtml(deltaSummary)}</p>
-						<p class="mt-0.5 font-sans text-xs font-bold text-[var(--gr)]">Corte: ${escapeHtml(formatCutoffDate(item.cutoffDate))}</p>
-					</div>
+					<p class="mt-2 border-t border-dashed border-[var(--ink)]/30 pt-1.5 font-sans text-xs font-bold text-[var(--gr)] tabular-nums">
+						${escapeHtml(priceSubject)} pasó de ${escapeHtml(formatCop(item.startPriceCop!))} a ${escapeHtml(formatCop(item.endPriceCop!))}
+					</p>
 				</div>
 			`;
 		}
@@ -536,7 +787,7 @@ const initialCompareCards = ACTIVE_POCKET_ITEM_IDS.map((itemId) => {
 					new CustomEvent("duelo:open-source", {
 						detail: {
 							indicatorTitle: `${itemA.title} — Tu bolsillo`,
-							indicatorQuestion: `Poder de compra con ${formatCop(state.salary)} mensuales`,
+							indicatorQuestion: `Poder de compra con ${formatCop(state.salary)} COP mensuales`,
 							entries: [
 								{
 									side: "single",
@@ -564,7 +815,7 @@ const initialCompareCards = ACTIVE_POCKET_ITEM_IDS.map((itemId) => {
 				new CustomEvent("duelo:open-source", {
 					detail: {
 						indicatorTitle: `${itemA.title} — Tu bolsillo`,
-						indicatorQuestion: `Comparación con ${formatCop(state.salary)} mensuales`,
+						indicatorQuestion: `Comparación con ${formatCop(state.salary)} COP mensuales`,
 						blue: {
 							mandateName: mA?.name ?? state.mandateA,
 							period: mA?.period,
@@ -592,6 +843,79 @@ const initialCompareCards = ACTIVE_POCKET_ITEM_IDS.map((itemId) => {
 							cutoffDate: itemB.cutoffDate,
 							status: itemB.status,
 							methodologyNote: itemB.methodologyNote,
+						},
+					},
+				}),
+			);
+		}
+
+		function openAdminSource(indId: IndicatorId) {
+			const ind = getIndicatorById(indId);
+			const mA = getMandateBySlug(state.mandateA);
+			const mB = getMandateBySlug(state.mandateB);
+			const recA = getMandateRecord(state.mandateA, indId, "full");
+			const recB = getMandateRecord(state.mandateB, indId, "full");
+
+			if (state.mode === "single") {
+				window.dispatchEvent(
+					new CustomEvent("duelo:open-source", {
+						detail: {
+							indicatorTitle: ind.title,
+							indicatorQuestion: ind.question,
+							windowLabel: "Mandato completo",
+							entries: [
+								{
+									side: "single",
+									mandateName: mA?.name ?? state.mandateA,
+									period: mA?.period,
+									deltaText: formatPlainDelta(recA.value, ind, recA.status),
+									institution: recA.institution,
+									seriesName: recA.seriesName,
+									sourceUrl: recA.sourceUrl,
+									cutoffDate: recA.cutoffDate,
+									cutoffBasis: recA.cutoffBasis,
+									status: recA.status,
+									methodologyNote: recA.methodologyNote,
+									explanation: recA.explanation,
+								},
+							],
+						},
+					}),
+				);
+				return;
+			}
+
+			window.dispatchEvent(
+				new CustomEvent("duelo:open-source", {
+					detail: {
+						indicatorTitle: ind.title,
+						indicatorQuestion: ind.question,
+						windowLabel: "Mandato completo",
+						blue: {
+							mandateName: mA?.name ?? state.mandateA,
+							period: mA?.period,
+							deltaText: formatPlainDelta(recA.value, ind, recA.status),
+							institution: recA.institution,
+							seriesName: recA.seriesName,
+							sourceUrl: recA.sourceUrl,
+							cutoffDate: recA.cutoffDate,
+							cutoffBasis: recA.cutoffBasis,
+							status: recA.status,
+							methodologyNote: recA.methodologyNote,
+							explanation: recA.explanation,
+						},
+						red: {
+							mandateName: mB?.name ?? state.mandateB,
+							period: mB?.period,
+							deltaText: formatPlainDelta(recB.value, ind, recB.status),
+							institution: recB.institution,
+							seriesName: recB.seriesName,
+							sourceUrl: recB.sourceUrl,
+							cutoffDate: recB.cutoffDate,
+							cutoffBasis: recB.cutoffBasis,
+							status: recB.status,
+							methodologyNote: recB.methodologyNote,
+							explanation: recB.explanation,
 						},
 					},
 				}),
@@ -630,14 +954,15 @@ const initialCompareCards = ACTIVE_POCKET_ITEM_IDS.map((itemId) => {
 			}
 
 			wrapB.classList.toggle("hidden", state.mode === "single");
-			selectorsWrap.classList.toggle("sm:grid-cols-2", state.mode === "compare");
+			vsDivider?.classList.toggle("sm:hidden", state.mode === "single");
+			selectorsWrap.classList.toggle("sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]", state.mode === "compare");
 			selectorsWrap.classList.toggle("sm:grid-cols-1", state.mode === "single");
 			labelA.textContent = state.mode === "single" ? "GOBIERNO" : "◆ GOBIERNO A";
 
 			if (Number.isFinite(state.salary) && state.salary > 0) {
 				const smmlvSuffix =
 					state.salary === DEFAULT_MONTHLY_SALARY_COP ? " (1 SMMLV 2026)" : "";
-				salaryHint.textContent = `Calculando con ${formatCop(state.salary)} al mes${smmlvSuffix}.`;
+				salaryHint.textContent = `Calculando con ${formatCop(state.salary)} COP al mes${smmlvSuffix}.`;
 			} else {
 				salaryHint.textContent =
 					"Ingresa un valor mayor a $0 COP para calcular tu poder de compra.";
@@ -646,39 +971,41 @@ const initialCompareCards = ACTIVE_POCKET_ITEM_IDS.map((itemId) => {
 			cardsContainer.innerHTML = ACTIVE_POCKET_ITEM_IDS.map((itemId) => {
 				const itemA = POCKET_ITEMS_BY_MANDATE[state.mandateA][itemId];
 				const itemB = POCKET_ITEMS_BY_MANDATE[state.mandateB][itemId];
+				const title = itemId === "dolares" ? "Dólares" : "Gasolina corriente";
+				const priceSubject = itemId === "dolares" ? "El dólar" : "El galón";
 				const bodyGridClass =
 					state.mode === "single"
 						? "mt-3 grid grid-cols-1 gap-3"
 						: "mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2";
 
 				const blockA = renderMandateBlock(
-					state.mandateA,
 					itemA,
 					state.mode === "single"
 						? `<span class="poster-badge bg-[var(--ink)] text-white">${escapeHtml(mA.shortName)} (${escapeHtml(mA.period)})</span>`
 						: `<span class="poster-badge pattern-blue text-white">◆ ${escapeHtml(mA.shortName)}</span>`,
+					priceSubject,
 				);
 				const blockB =
 					state.mode === "compare"
 						? renderMandateBlock(
-								state.mandateB,
 								itemB,
 								`<span class="poster-badge pattern-red text-white">▲ ${escapeHtml(mB.shortName)}</span>`,
+								priceSubject,
 							)
 						: "";
 
 				return `
 					<article class="poster-box-sm flex flex-col justify-between !bg-white p-4 sm:p-5" data-pocket-card="${itemId}">
 						<div>
-							<div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-dashed border-[var(--ink)] pb-2.5">
-								<h2 class="flex items-center gap-2 font-display text-xl text-[var(--ink)] uppercase sm:text-2xl">
+							<div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--ink)]/15 pb-2.5">
+								<h3 class="flex items-center gap-2 font-display text-xl text-[var(--ink)] uppercase sm:text-2xl">
 									<span aria-hidden="true">${ITEM_ICONS[itemId]}</span>
-									<span>${escapeHtml(itemA.title)}</span>
-								</h2>
+									<span>${escapeHtml(title)}</span>
+								</h3>
 								<button
 									type="button"
 									data-pocket-source="${itemId}"
-									class="poster-btn poster-btn-secondary min-h-[44px] min-w-[44px] px-3 py-1 font-sans text-xs font-extrabold"
+									class="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center px-2 font-sans text-xs font-extrabold tracking-wider text-[var(--ink)] uppercase underline decoration-2 underline-offset-4 hover:text-[var(--blue)]"
 								>
 									Fuente
 								</button>
@@ -687,6 +1014,88 @@ const initialCompareCards = ACTIVE_POCKET_ITEM_IDS.map((itemId) => {
 								${blockA}
 								${blockB}
 							</div>
+						</div>
+					</article>
+				`;
+			}).join("");
+
+			adminContainer.innerHTML = ADMIN_INDICATOR_IDS.map((indId) => {
+				const ind = getIndicatorById(indId);
+				const recA = getMandateRecord(state.mandateA, indId, "full");
+				const recB = getMandateRecord(state.mandateB, indId, "full");
+				const readoutA = formatIndicatorReadout(ind, recA);
+				const readoutB = formatIndicatorReadout(ind, recB);
+
+				const winner =
+					state.mode === "compare"
+						? compareWinner(
+								ind,
+								recA.value,
+								recB.value,
+								recA.status !== "unavailable",
+								recB.status !== "unavailable",
+							)
+						: null;
+
+				const winnerBadge =
+					winner === "a"
+						? `<span class="poster-badge pattern-blue shrink-0 px-2 py-0.5 text-[10px] text-white">◆ Mejor ${escapeHtml(mA.shortName)}</span>`
+						: winner === "b"
+							? `<span class="poster-badge pattern-red shrink-0 px-2 py-0.5 text-[10px] text-white">▲ Mejor ${escapeHtml(mB.shortName)}</span>`
+							: winner === "tie"
+								? `<span class="poster-badge pattern-tie shrink-0 px-2 py-0.5 text-[10px] text-white">= Empate</span>`
+								: "";
+
+				const bodyHtml =
+					state.mode === "single"
+						? `
+							<div class="mt-3 tabular-nums">
+								<p class="font-sans text-[11px] font-extrabold tracking-wide text-[var(--blue)] uppercase">◆ ${escapeHtml(mA.shortName)}</p>
+								<p class="mt-1 font-display text-xl leading-tight text-[var(--ink)]">${escapeHtml(readoutA.headline)}</p>
+								${readoutA.range ? `<p class="mt-0.5 font-sans text-xs font-bold text-[var(--gr)]">${escapeHtml(readoutA.range)}</p>` : ""}
+								<p class="mt-1.5 font-sans text-xs leading-snug font-semibold text-[var(--ink)]/85">${escapeHtml(recA.explanation)}</p>
+							</div>
+						`
+						: `
+							<div class="mt-3 grid grid-cols-2 divide-x divide-[var(--ink)]/15 tabular-nums">
+								<div class="pr-2.5">
+									<p class="font-sans text-[11px] font-extrabold tracking-wide text-[var(--blue)] uppercase">◆ ${escapeHtml(mA.shortName)}</p>
+									<p class="mt-1 font-display text-lg leading-tight text-[var(--ink)]">${escapeHtml(readoutA.headline)}</p>
+									${readoutA.range ? `<p class="mt-0.5 font-sans text-xs font-bold text-[var(--gr)]">${escapeHtml(readoutA.range)}</p>` : ""}
+								</div>
+								<div class="pl-2.5">
+									<p class="font-sans text-[11px] font-extrabold tracking-wide text-[var(--red-ink)] uppercase">▲ ${escapeHtml(mB.shortName)}</p>
+									<p class="mt-1 font-display text-lg leading-tight text-[var(--ink)]">${escapeHtml(readoutB.headline)}</p>
+									${readoutB.range ? `<p class="mt-0.5 font-sans text-xs font-bold text-[var(--gr)]">${escapeHtml(readoutB.range)}</p>` : ""}
+								</div>
+							</div>
+						`;
+
+				return `
+					<article class="poster-box-sm flex flex-col justify-between !bg-white p-4" data-admin-card="${ind.id}">
+						<div>
+							<div class="flex items-start justify-between gap-2 border-b border-[var(--ink)]/15 pb-2.5">
+								<div class="min-w-0">
+									<h3 class="flex items-center gap-1.5 font-display text-lg leading-tight text-[var(--ink)] uppercase">
+										<span aria-hidden="true">${INDICATOR_ICONS[ind.id]}</span>
+										<span>${escapeHtml(ind.title)}</span>
+									</h3>
+									<p class="mt-0.5 font-sans text-xs font-semibold text-[var(--gr)]">${escapeHtml(ind.question)}</p>
+								</div>
+								${winnerBadge}
+							</div>
+							${bodyHtml}
+						</div>
+						<div class="mt-3 flex items-center justify-between gap-2 border-t border-[var(--ink)]/15 pt-2">
+							<span class="font-sans text-[11px] font-semibold text-[var(--gr)]">${escapeHtml(ind.hint)}</span>
+							<button
+								type="button"
+								data-admin-source="${ind.id}"
+								aria-label="Fuente de ${escapeHtml(ind.title)}"
+								class="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center px-2 font-sans text-xs font-extrabold tracking-wider text-[var(--ink)] uppercase underline decoration-2 underline-offset-4 hover:text-[var(--blue)]"
+							>
+								Fuente
+							</button>
 						</div>
 					</article>
 				`;
@@ -702,6 +1111,16 @@ const initialCompareCards = ACTIVE_POCKET_ITEM_IDS.map((itemId) => {
 			if (target) {
 				const itemId = target.dataset.pocketSource as PocketItemId;
 				openItemSource(itemId);
+			}
+		});
+
+		adminContainer.addEventListener("click", (event) => {
+			const target = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>(
+				"[data-admin-source]",
+			);
+			if (target) {
+				const indId = target.dataset.adminSource as IndicatorId;
+				openAdminSource(indId);
 			}
 		});
 
