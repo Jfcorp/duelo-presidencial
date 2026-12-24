@@ -88,6 +88,25 @@ const institutionGroups = Array.from(byInstitution.entries())
 	title="¿De dónde salen los datos? — Duelo Presidencial"
 	description="Metodología oficial, fechas de corte, empalmes estadísticos, directorio completo de fuentes e independencia editorial de Duelo Presidencial."
 	canonicalPath="/datos/"
+	breadcrumbs={[
+		{ name: "Inicio", path: "/" },
+		{ name: "¿De dónde salen los datos?", path: "/datos/" },
+	]}
+	jsonLd={[
+		{
+			"@type": "Dataset",
+			name: "Indicadores presidenciales de Colombia (1982–presente) — Duelo Presidencial",
+			description:
+				"Compilación comparativa de resultados netos de los 12 mandatos presidenciales de Colombia desde 1982 usando series oficiales del DANE, Banco de la República, MinHacienda, MinTrabajo, CREG y Medicina Legal.",
+			url: `${SITE_CONFIG.siteUrl}/datos/`,
+			dateModified: SITE_CONFIG.dataCutoffIso,
+			inLanguage: "es-CO",
+			creator: {
+				"@type": "Organization",
+				name: SITE_CONFIG.authorName,
+			},
+		},
+	]}
 	activeNav="datos"
 >
 	<section

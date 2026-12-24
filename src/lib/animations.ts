@@ -10,6 +10,28 @@ export function prefersReducedMotion(): boolean {
 	return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+function decodeImageSrc(src: string): Promise<void> {
+	return new Promise((resolve) => {
+		const img = new Image();
+		img.src = src;
+		const timer = window.setTimeout(resolve, 450);
+		const done = () => {
+			window.clearTimeout(timer);
+			resolve();
+		};
+		if (typeof img.decode === "function") {
+			img.decode().then(done, done);
+		} else {
+			img.onload = done;
+			img.onerror = done;
+		}
+	});
+}
+
+export function preloadCurtainAvatars(blueSrc: string, redSrc: string): Promise<void> {
+	return Promise.all([decodeImageSrc(blueSrc), decodeImageSrc(redSrc)]).then(() => undefined);
+}
+
 export function populateCurtain(
 	curtain: HTMLElement,
 	blue: CurtainFighter,
@@ -20,11 +42,17 @@ export function populateCurtain(
 		["red", red],
 	] as const) {
 		const img = curtain.querySelector<HTMLImageElement>(`[data-curtain-avatar="${side}"]`);
-		if (img) img.src = fighter.avatar;
+		if (img && img.getAttribute("src") !== fighter.avatar) {
+			img.src = fighter.avatar;
+		}
 		const nameEl = curtain.querySelector<HTMLElement>(`[data-curtain-name="${side}"]`);
-		if (nameEl) nameEl.textContent = fighter.shortName;
+		if (nameEl && nameEl.textContent !== fighter.shortName) {
+			nameEl.textContent = fighter.shortName;
+		}
 		const periodEl = curtain.querySelector<HTMLElement>(`[data-curtain-period="${side}"]`);
-		if (periodEl) periodEl.textContent = fighter.period;
+		if (periodEl && periodEl.textContent !== fighter.period) {
+			periodEl.textContent = fighter.period;
+		}
 	}
 }
 
@@ -34,17 +62,23 @@ function getCurtainNodes(curtain: HTMLElement) {
 	return {
 		left: curtain.querySelector<HTMLElement>(".curtain-panel-l")!,
 		right: curtain.querySelector<HTMLElement>(".curtain-panel-r")!,
-		avatars: curtain.querySelectorAll<HTMLElement>(".curtain-avatar"),
-		plates: curtain.querySelectorAll<HTMLElement>(".curtain-plate"),
-		crack: curtain.querySelector<SVGElement>(".curtain-crack")!,
+		blueAvatar: curtain.querySelector<HTMLElement>('[data-curtain-avatar="blue"]')!,
+		redAvatar: curtain.querySelector<HTMLElement>('[data-curtain-avatar="red"]')!,
+		bluePlate: curtain.querySelector<HTMLElement>(".curtain-panel-l .curtain-plate")!,
+		redPlate: curtain.querySelector<HTMLElement>(".curtain-panel-r .curtain-plate")!,
+		crackDesktop: curtain.querySelector<SVGElement>(".curtain-crack-desktop")!,
+		crackMobile: curtain.querySelector<SVGElement>(".curtain-crack-mobile")!,
 		vsWrap: curtain.querySelector<HTMLElement>(".curtain-vs")!,
 		vsInner: curtain.querySelector<HTMLElement>(".curtain-vs-inner")!,
 	};
 }
 
 /**
- * Closes the interlocking lightning curtain over the Home page, slams the giant VS,
- * holds briefly for face-off impact, and invokes `onDone`.
+ * 1) Closes both curtains smoothly (left/right on desktop, top/bottom on mobile)
+ * 2) Reveals first president (blue)
+ * 3) Reveals VS emblem
+ * 4) Reveals second president (red)
+ * 5) Brief pause before navigating
  */
 export function playCurtainClose(curtain: HTMLElement, onDone: () => void): () => void {
 	if (prefersReducedMotion()) {
@@ -53,71 +87,91 @@ export function playCurtainClose(curtain: HTMLElement, onDone: () => void): () =
 	}
 
 	const n = getCurtainNodes(curtain);
+	const mm = gsap.matchMedia();
+	let tl: gsap.core.Timeline | null = null;
 	let finished = false;
 	const finish = () => {
 		if (finished) return;
 		finished = true;
-		tl.kill();
+		tl?.kill();
+		mm.revert();
 		onDone();
 	};
 
 	document.documentElement.style.overflow = "hidden";
 	curtain.classList.remove("hidden");
 
-	gsap.set(n.left, { x: 0, xPercent: -100 });
-	gsap.set(n.right, { x: 0, xPercent: 100 });
-	gsap.set(n.avatars, { opacity: 0, scale: 1.12, y: 24 });
-	gsap.set(n.plates, { opacity: 0, y: 18 });
-	gsap.set(n.crack, { opacity: 0, clipPath: "inset(0 0 100% 0)" });
-	gsap.set(n.vsWrap, { opacity: 0 });
-	gsap.set(n.vsInner, { scale: 3.2, rotation: POSTER_TILT_DEG, opacity: 0 });
+	mm.add(
+		{
+			isMobile: "(max-width: 639px)",
+			isDesktop: "(min-width: 640px)",
+			reduceMotion: "(prefers-reduced-motion: reduce)",
+		},
+		(context) => {
+			const { isMobile, reduceMotion } = context.conditions as {
+				isMobile: boolean;
+				isDesktop: boolean;
+				reduceMotion: boolean;
+			};
+			if (reduceMotion) {
+				finish();
+				return;
+			}
 
-	const tl = gsap.timeline({ onComplete: finish });
-	tl.to(n.left, { x: 0, xPercent: 0, duration: 0.4, ease: "power4.in" }, 0)
-		.to(n.right, { x: 0, xPercent: 0, duration: 0.4, ease: "power4.in" }, 0)
-		// Impact: continuous crack wipe top-to-bottom + screen shake + avatars & nameplates
-		.set(n.crack, { opacity: 1 }, 0.39)
-		.to(n.crack, { clipPath: "inset(0 0 0% 0)", duration: 0.22, ease: "power2.out" }, 0.4)
-		.to(
-			curtain,
-			{
-				keyframes: [
-					{ x: -7, y: 3, duration: 0.05 },
-					{ x: 6, y: -4, duration: 0.05 },
-					{ x: -5, y: -2, duration: 0.05 },
-					{ x: 4, y: 2, duration: 0.05 },
-					{ x: 0, y: 0, duration: 0.06 },
-				],
-			},
-			0.4,
-		)
-		.to(
-			n.avatars,
-			{ opacity: 1, scale: 1, y: 0, duration: 0.32, ease: "back.out(1.4)" },
-			0.42,
-		)
-		.to(
-			n.plates,
-			{ opacity: 1, y: 0, duration: 0.24, ease: "power2.out" },
-			0.48,
-		)
-		// Giant VS slam with bounce
-		.set(n.vsWrap, { opacity: 1 }, 0.56)
-		.to(
-			n.vsInner,
-			{ scale: 1, rotation: POSTER_TILT_DEG, opacity: 1, duration: 0.48, ease: "back.out(1.9)" },
-			0.56,
-		)
-		// Brief face-off hold before navigating
-		.to({}, { duration: 0.55 });
+			const activeCrack = isMobile ? n.crackMobile : n.crackDesktop;
+			const crackStartClip = isMobile ? "inset(0 100% 0 0)" : "inset(0 0 100% 0)";
+
+			if (isMobile) {
+				gsap.set(n.left, { xPercent: 0, yPercent: -100 });
+				gsap.set(n.right, { xPercent: 0, yPercent: 100 });
+			} else {
+				gsap.set(n.left, { yPercent: 0, xPercent: -100 });
+				gsap.set(n.right, { yPercent: 0, xPercent: 100 });
+			}
+
+			gsap.set([n.blueAvatar, n.redAvatar], { autoAlpha: 0, y: 16 });
+			gsap.set([n.bluePlate, n.redPlate], { autoAlpha: 0, y: 12 });
+			gsap.set(activeCrack, { autoAlpha: 0, clipPath: crackStartClip });
+			gsap.set(n.vsWrap, { autoAlpha: 0 });
+			gsap.set(n.vsInner, { scale: 0.85, rotation: POSTER_TILT_DEG, autoAlpha: 0 });
+
+			tl = gsap.timeline({ onComplete: finish });
+
+			// 1) Close both curtains smoothly
+			if (isMobile) {
+				tl.to(n.left, { yPercent: 0, duration: 0.42, ease: "power3.inOut" }, 0)
+					.to(n.right, { yPercent: 0, duration: 0.42, ease: "power3.inOut" }, 0);
+			} else {
+				tl.to(n.left, { xPercent: 0, duration: 0.42, ease: "power3.inOut" }, 0)
+					.to(n.right, { xPercent: 0, duration: 0.42, ease: "power3.inOut" }, 0);
+			}
+
+			tl.set(activeCrack, { autoAlpha: 1 }, 0.38)
+				.to(activeCrack, { clipPath: "inset(0 0 0% 0)", duration: 0.2, ease: "power2.out" }, 0.4)
+				// 2) First president appears (blue)
+				.to(n.blueAvatar, { autoAlpha: 1, y: 0, duration: 0.26, ease: "power2.out" }, 0.5)
+				.to(n.bluePlate, { autoAlpha: 1, y: 0, duration: 0.22, ease: "power2.out" }, 0.54)
+				// 3) Versus appears
+				.set(n.vsWrap, { autoAlpha: 1 }, 0.72)
+				.to(
+					n.vsInner,
+					{ scale: 1, rotation: POSTER_TILT_DEG, autoAlpha: 1, duration: 0.26, ease: "back.out(1.6)" },
+					0.72,
+				)
+				// 4) Second president appears (red)
+				.to(n.redAvatar, { autoAlpha: 1, y: 0, duration: 0.26, ease: "power2.out" }, 0.94)
+				.to(n.redPlate, { autoAlpha: 1, y: 0, duration: 0.22, ease: "power2.out" }, 0.98)
+				// 5) Brief pause before opening on /duelo
+				.to({}, { duration: 0.32 });
+		},
+	);
 
 	curtain.addEventListener("click", finish, { once: true });
 	return finish;
 }
 
 /**
- * Opens the curtain on `/duelo` (seamlessly if arriving from the Home curtain,
- * or with a quick close -> open sequence on direct navigation).
+ * 6) Opens the curtains on `/duelo` smoothly revealing the boxing ring.
  */
 export function playCurtainOpen(curtain: HTMLElement, fromHomeCurtain: boolean): Promise<void> {
 	return new Promise((resolve) => {
@@ -129,11 +183,14 @@ export function playCurtainOpen(curtain: HTMLElement, fromHomeCurtain: boolean):
 		}
 
 		const n = getCurtainNodes(curtain);
+		const mm = gsap.matchMedia();
+		let tl: gsap.core.Timeline | null = null;
 		let done = false;
 		const cleanup = () => {
 			if (done) return;
 			done = true;
-			tl.kill();
+			tl?.kill();
+			mm.revert();
 			curtain.remove();
 			document.documentElement.style.overflow = "";
 			resolve();
@@ -142,42 +199,89 @@ export function playCurtainOpen(curtain: HTMLElement, fromHomeCurtain: boolean):
 		document.documentElement.style.overflow = "hidden";
 		curtain.classList.remove("hidden");
 
-		const tl = gsap.timeline({ onComplete: cleanup });
+		mm.add(
+			{
+				isMobile: "(max-width: 639px)",
+				isDesktop: "(min-width: 640px)",
+				reduceMotion: "(prefers-reduced-motion: reduce)",
+			},
+			(context) => {
+				const { isMobile, reduceMotion } = context.conditions as {
+					isMobile: boolean;
+					isDesktop: boolean;
+					reduceMotion: boolean;
+				};
+				if (reduceMotion) {
+					cleanup();
+					return;
+				}
 
-		if (fromHomeCurtain) {
-			gsap.set([n.left, n.right], { x: 0, xPercent: 0 });
-			gsap.set(n.avatars, { opacity: 1, scale: 1, y: 0 });
-			gsap.set(n.plates, { opacity: 1, y: 0 });
-			gsap.set(n.crack, { opacity: 1, clipPath: "inset(0 0 0% 0)" });
-			gsap.set(n.vsWrap, { opacity: 1 });
-			gsap.set(n.vsInner, { scale: 1, rotation: POSTER_TILT_DEG, opacity: 1 });
+				const activeCrack = isMobile ? n.crackMobile : n.crackDesktop;
+				const crackStartClip = isMobile ? "inset(0 100% 0 0)" : "inset(0 0 100% 0)";
 
-			tl.to({}, { duration: 0.16 })
-				.to([n.vsWrap, n.crack], { opacity: 0, duration: 0.18, ease: "power2.out" })
-				.to(n.left, { x: 0, xPercent: -102, duration: 0.52, ease: "power3.inOut" }, "-=0.06")
-				.to(n.right, { x: 0, xPercent: 102, duration: 0.52, ease: "power3.inOut" }, "<");
-		} else {
-			gsap.set(n.left, { x: 0, xPercent: -100 });
-			gsap.set(n.right, { x: 0, xPercent: 100 });
-			gsap.set(n.avatars, { opacity: 0, scale: 1.12, y: 24 });
-			gsap.set(n.plates, { opacity: 0, y: 18 });
-			gsap.set(n.crack, { opacity: 0, clipPath: "inset(0 0 100% 0)" });
-			gsap.set(n.vsWrap, { opacity: 0 });
-			gsap.set(n.vsInner, { scale: 3.2, rotation: POSTER_TILT_DEG, opacity: 0 });
+				tl = gsap.timeline({ onComplete: cleanup });
 
-			tl.to(n.left, { x: 0, xPercent: 0, duration: 0.38, ease: "power4.in" }, 0)
-				.to(n.right, { x: 0, xPercent: 0, duration: 0.38, ease: "power4.in" }, 0)
-				.set(n.crack, { opacity: 1 }, 0.37)
-				.to(n.crack, { clipPath: "inset(0 0 0% 0)", duration: 0.22, ease: "power2.out" }, 0.38)
-				.to(n.avatars, { opacity: 1, scale: 1, y: 0, duration: 0.3, ease: "back.out(1.4)" }, 0.4)
-				.to(n.plates, { opacity: 1, y: 0, duration: 0.22, ease: "power2.out" }, 0.44)
-				.set(n.vsWrap, { opacity: 1 }, 0.5)
-				.to(n.vsInner, { scale: 1, rotation: POSTER_TILT_DEG, opacity: 1, duration: 0.45, ease: "back.out(1.9)" }, 0.5)
-				.to({}, { duration: 0.48 })
-				.to([n.vsWrap, n.crack], { opacity: 0, duration: 0.18, ease: "power2.out" })
-				.to(n.left, { x: 0, xPercent: -102, duration: 0.5, ease: "power3.inOut" }, "-=0.06")
-				.to(n.right, { x: 0, xPercent: 102, duration: 0.5, ease: "power3.inOut" }, "<");
-		}
+				if (fromHomeCurtain) {
+					gsap.set([n.left, n.right], { xPercent: 0, yPercent: 0 });
+					gsap.set([n.blueAvatar, n.redAvatar, n.bluePlate, n.redPlate], { autoAlpha: 1, y: 0 });
+					gsap.set(activeCrack, { autoAlpha: 1, clipPath: "inset(0 0 0% 0)" });
+					gsap.set(n.vsWrap, { autoAlpha: 1 });
+					gsap.set(n.vsInner, { scale: 1, rotation: POSTER_TILT_DEG, autoAlpha: 1 });
+
+					tl.to({}, { duration: 0.12 })
+						.to([n.vsWrap, activeCrack], { autoAlpha: 0, duration: 0.16, ease: "power2.out" });
+
+					if (isMobile) {
+						tl.to(n.left, { yPercent: -102, duration: 0.48, ease: "power3.inOut" }, "-=0.04")
+							.to(n.right, { yPercent: 102, duration: 0.48, ease: "power3.inOut" }, "<");
+					} else {
+						tl.to(n.left, { xPercent: -102, duration: 0.48, ease: "power3.inOut" }, "-=0.04")
+							.to(n.right, { xPercent: 102, duration: 0.48, ease: "power3.inOut" }, "<");
+					}
+				} else {
+					if (isMobile) {
+						gsap.set(n.left, { xPercent: 0, yPercent: -100 });
+						gsap.set(n.right, { xPercent: 0, yPercent: 100 });
+					} else {
+						gsap.set(n.left, { yPercent: 0, xPercent: -100 });
+						gsap.set(n.right, { yPercent: 0, xPercent: 100 });
+					}
+
+					gsap.set([n.blueAvatar, n.redAvatar], { autoAlpha: 0, y: 16 });
+					gsap.set([n.bluePlate, n.redPlate], { autoAlpha: 0, y: 12 });
+					gsap.set(activeCrack, { autoAlpha: 0, clipPath: crackStartClip });
+					gsap.set(n.vsWrap, { autoAlpha: 0 });
+					gsap.set(n.vsInner, { scale: 0.85, rotation: POSTER_TILT_DEG, autoAlpha: 0 });
+
+					if (isMobile) {
+						tl.to(n.left, { yPercent: 0, duration: 0.36, ease: "power3.inOut" }, 0)
+							.to(n.right, { yPercent: 0, duration: 0.36, ease: "power3.inOut" }, 0);
+					} else {
+						tl.to(n.left, { xPercent: 0, duration: 0.36, ease: "power3.inOut" }, 0)
+							.to(n.right, { xPercent: 0, duration: 0.36, ease: "power3.inOut" }, 0);
+					}
+
+					tl.set(activeCrack, { autoAlpha: 1 }, 0.34)
+						.to(activeCrack, { clipPath: "inset(0 0 0% 0)", duration: 0.18, ease: "power2.out" }, 0.35)
+						.to(n.blueAvatar, { autoAlpha: 1, y: 0, duration: 0.24, ease: "power2.out" }, 0.42)
+						.to(n.bluePlate, { autoAlpha: 1, y: 0, duration: 0.2, ease: "power2.out" }, 0.46)
+						.set(n.vsWrap, { autoAlpha: 1 }, 0.62)
+						.to(n.vsInner, { scale: 1, rotation: POSTER_TILT_DEG, autoAlpha: 1, duration: 0.24, ease: "back.out(1.6)" }, 0.62)
+						.to(n.redAvatar, { autoAlpha: 1, y: 0, duration: 0.24, ease: "power2.out" }, 0.82)
+						.to(n.redPlate, { autoAlpha: 1, y: 0, duration: 0.2, ease: "power2.out" }, 0.86)
+						.to({}, { duration: 0.28 })
+						.to([n.vsWrap, activeCrack], { autoAlpha: 0, duration: 0.16, ease: "power2.out" });
+
+					if (isMobile) {
+						tl.to(n.left, { yPercent: -102, duration: 0.46, ease: "power3.inOut" }, "-=0.04")
+							.to(n.right, { yPercent: 102, duration: 0.46, ease: "power3.inOut" }, "<");
+					} else {
+						tl.to(n.left, { xPercent: -102, duration: 0.46, ease: "power3.inOut" }, "-=0.04")
+							.to(n.right, { xPercent: 102, duration: 0.46, ease: "power3.inOut" }, "<");
+					}
+				}
+			},
+		);
 
 		curtain.addEventListener("click", cleanup, { once: true });
 	});

@@ -55,6 +55,11 @@ const provisionalTag = isProvisional ? " · Resultado provisional (gobierno en c
 const title = `${blueMandate.shortName} vs ${redMandate.shortName} — Duelo Presidencial`;
 const ogTitle = `${blueMandate.shortName} vs ${redMandate.shortName}: ${winnerHeadline} | Duelo Presidencial`;
 const description = `Duelo oficial entre ${blueMandate.name} (${blueMandate.period}) y ${redMandate.name} (${redMandate.period}). Marcador base: ${winnerHeadline} (${topicsClause})${provisionalTag}. Datos al ${cutoffLabel}.`;
+
+const blueIndex = MANDATES.findIndex((m) => m.slug === azul);
+const redIndex = MANDATES.findIndex((m) => m.slug === rojo);
+const canonicalDuelPath =
+	blueIndex <= redIndex ? `/duelo/${azul}/${rojo}/` : `/duelo/${rojo}/${azul}/`;
 ---
 
 <Layout
@@ -63,9 +68,17 @@ const description = `Duelo oficial entre ${blueMandate.name} (${blueMandate.peri
 	ogTitle={ogTitle}
 	ogDescription={description}
 	ogImage={`/og/${azul}/${rojo}.png`}
-	canonicalPath={`/duelo/${azul}/${rojo}/`}
+	canonicalPath={canonicalDuelPath}
+	breadcrumbs={[
+		{ name: "Inicio", path: "/" },
+		{ name: `${blueMandate.shortName} vs ${redMandate.shortName}`, path: canonicalDuelPath },
+	]}
 	activeNav="duelo"
 >
-	<DuelArena initialBlue={azul} initialRed={rojo} />
+	<DuelArena
+		initialBlue={azul}
+		initialRed={rojo}
+		heading={`${blueMandate.name} vs ${redMandate.name}: duelo presidencial`}
+	/>
 	<ShareVerdictPanel />
 </Layout>

@@ -1,5 +1,6 @@
 ﻿---
-import type { MandateSlug } from "../../data/mandates";
+import "../../styles/duel.css";
+import { getChampionAvatarSrc, getMandateBySlug, type MandateSlug } from "../../data/mandates";
 import PosterButton from "../ui/PosterButton.astro";
 import DuelCurtain from "../ui/DuelCurtain.astro";
 import FighterColumn from "./FighterColumn.astro";
@@ -7,10 +8,27 @@ import FighterColumn from "./FighterColumn.astro";
 export interface Props {
 	initialBlue?: MandateSlug;
 	initialRed?: MandateSlug;
+	heading?: string;
 }
 
-const { initialBlue, initialRed } = Astro.props;
+const { initialBlue, initialRed, heading } = Astro.props;
 const chips = Array.from({ length: 6 }, (_, i) => i);
+const initialBlueMandate = initialBlue ? getMandateBySlug(initialBlue) : undefined;
+const initialRedMandate = initialRed ? getMandateBySlug(initialRed) : undefined;
+const ssrBlueCurtain = initialBlueMandate
+	? {
+			avatar: getChampionAvatarSrc(initialBlueMandate),
+			shortName: initialBlueMandate.shortName,
+			period: initialBlueMandate.period,
+		}
+	: undefined;
+const ssrRedCurtain = initialRedMandate
+	? {
+			avatar: getChampionAvatarSrc(initialRedMandate),
+			shortName: initialRedMandate.shortName,
+			period: initialRedMandate.period,
+		}
+	: undefined;
 ---
 
 <section
@@ -20,7 +38,7 @@ const chips = Array.from({ length: 6 }, (_, i) => i);
   data-initial-red={initialRed ?? ""}
   aria-labelledby="duel-title"
 >
-  <h1 id="duel-title" class="sr-only">Duelo presidencial</h1>
+  <h1 id="duel-title" class="sr-only">{heading ?? "Duelo presidencial"}</h1>
 
     <div class="mb-2 flex items-center justify-between gap-2">
       <div class="flex min-w-0 flex-wrap items-center gap-2">
@@ -145,7 +163,7 @@ const chips = Array.from({ length: 6 }, (_, i) => i);
 </div>
 
 <!-- Curtain transition -->
-<DuelCurtain />
+<DuelCurtain blue={ssrBlueCurtain} red={ssrRedCurtain} />
 
 <script>
 	import { MANDATES, getChampionAvatarSrc, type MandateSummary } from "../../data/mandates";
