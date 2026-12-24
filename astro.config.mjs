@@ -28,9 +28,21 @@ function isCanonicalSitemapPage(page) {
   return blueIdx !== -1 && redIdx !== -1 && blueIdx < redIdx;
 }
 
+const vercelSiteUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+  : process.env.VERCEL_URL
+    ? `https://${process.env.VERCEL_URL}`
+    : undefined;
+
+const resolvedSiteUrl = (
+  process.env.PUBLIC_SITE_URL ||
+  vercelSiteUrl ||
+  'https://duelopresidencial.co'
+).replace(/\/+$/, '');
+
 // https://astro.build/config
 export default defineConfig({
-  site: process.env.PUBLIC_SITE_URL || 'https://duelopresidencial.co',
+  site: resolvedSiteUrl,
   build: {
     inlineStylesheets: 'auto',
   },

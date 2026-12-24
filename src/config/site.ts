@@ -5,10 +5,16 @@ export interface ReportErrorContext {
 	indicator?: string;
 }
 
+const vercelHost =
+	typeof process !== "undefined"
+		? process.env?.VERCEL_PROJECT_PRODUCTION_URL || process.env?.VERCEL_URL
+		: undefined;
+
 const resolvedSiteUrl =
 	(typeof import.meta !== "undefined" &&
 		(import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env?.PUBLIC_SITE_URL) ||
 	(typeof process !== "undefined" ? process.env?.PUBLIC_SITE_URL : undefined) ||
+	(vercelHost ? `https://${vercelHost}` : undefined) ||
 	"https://duelopresidencial.co";
 
 const resolvedReportEmail =

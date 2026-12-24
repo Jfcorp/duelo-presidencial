@@ -2,8 +2,10 @@
 // PostHog analytics snippet
 // Uses is:inline to prevent Astro from processing the script
 const apiKey = (import.meta.env.PUBLIC_POSTHOG_PROJECT_TOKEN ?? "").trim();
-const apiHost = (import.meta.env.PUBLIC_POSTHOG_HOST ?? "https://us.i.posthog.com").trim() || "https://us.i.posthog.com";
+const envHost = (import.meta.env.PUBLIC_POSTHOG_HOST ?? "https://us.i.posthog.com").trim() || "https://us.i.posthog.com";
 const isDev = import.meta.env.DEV;
+// In production on Vercel, route through the first-party /ingest reverse proxy so ad blockers don't drop events
+const apiHost = isDev ? envHost : "/ingest";
 ---
 {
   apiKey && (
@@ -13,6 +15,7 @@ const isDev = import.meta.env.DEV;
       // POSTHOG_BROWSER_SNIPPET_END
       posthog.init(apiKey, {
         api_host: apiHost,
+        ui_host: 'https://us.posthog.com',
         defaults: '2026-08-30',
         // Structured logs via posthog.logger (only lines emitted explicitly through logToPostHog are sent; console capture stays off)
         logs: {

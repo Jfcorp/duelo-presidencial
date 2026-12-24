@@ -85,7 +85,7 @@ const ssrRedCurtain = initialRedMandate
         </div>
         <div aria-hidden="true" class="ring-canvas pointer-events-none absolute inset-x-0 bottom-0 z-0 h-20 sm:h-28"></div>
 
-        <div class="relative z-10 grid grid-cols-2 items-end gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(220px,1.55fr)_minmax(0,1fr)] sm:gap-5">
+        <div class="relative z-10 grid grid-cols-2 items-end gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(220px,1.55fr)_minmax(0,1fr)] sm:gap-5">
           <FighterColumn side="blue" />
           <div class="col-span-2 order-3 flex min-w-0 flex-col items-center justify-end pt-1 text-center sm:col-span-1 sm:order-none sm:pt-0 sm:pb-1">
             <div class="vs-badge mb-2 hidden font-display text-[clamp(40px,6.5vw,68px)] leading-none text-[var(--red)] select-none sm:block">VS</div>
@@ -107,7 +107,7 @@ const ssrRedCurtain = initialRedMandate
           <FighterColumn side="red" />
         </div>
 
-        <div class="burst hidden px-8 py-8 font-display text-2xl whitespace-nowrap text-[var(--red)] sm:text-5xl" data-burst>
+        <div class="burst !top-[24%] hidden px-5 py-5 font-display text-2xl whitespace-nowrap text-[var(--red)] sm:!top-1/2 sm:px-8 sm:py-8 sm:text-5xl" data-burst>
           <span class="block px-3 text-center leading-none [text-shadow:3px_3px_0_var(--ink)]">¡CHOQUE!</span>
         </div>
       </div>
@@ -426,6 +426,12 @@ const ssrRedCurtain = initialRedMandate
 		}
 
 		function lungeDistance() {
+			if (window.innerWidth < 640) {
+				const blueRect = blueFighter.getBoundingClientRect();
+				const redRect = redFighter.getBoundingClientRect();
+				const gap = Math.max(0, redRect.left - blueRect.right);
+				return Math.min(Math.max(Math.round(gap * 0.5 + 8), 14), 26);
+			}
 			const cardW = q("[data-round-card]").getBoundingClientRect().width;
 			return Math.min(Math.round(cardW * 0.34), 105);
 		}
@@ -592,7 +598,7 @@ const ssrRedCurtain = initialRedMandate
 				rounds: selectedIds,
 				windowMode,
 				comparisonMode,
-				autoFillComparable,
+				autoFillComparable: selectedIds ? autoFillComparable : false,
 			});
 			const shareUrl = new URL(sharePath, location.origin).toString();
 			const detail: VerdictReadyDetail = {
