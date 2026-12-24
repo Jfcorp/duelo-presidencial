@@ -21,7 +21,7 @@ const resolvedReportEmail =
 	(typeof import.meta !== "undefined" &&
 		(import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env?.PUBLIC_REPORT_EMAIL) ||
 	(typeof process !== "undefined" ? process.env?.PUBLIC_REPORT_EMAIL : undefined) ||
-	"";
+	"duelopresidencial@gmail.com";
 
 const resolvedReportIssueUrl =
 	(typeof import.meta !== "undefined" &&
