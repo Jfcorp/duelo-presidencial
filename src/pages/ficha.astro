@@ -3,8 +3,6 @@ import Layout from "../layouts/Layout.astro";
 import MandateSheet from "../components/mandate/MandateSheet.astro";
 import AnnualTimelineChart from "../components/mandate/AnnualTimelineChart.astro";
 import { MANDATES } from "../data/mandates";
-
-const defaultSlug = "petro-2022";
 ---
 
 <Layout
@@ -54,9 +52,12 @@ const defaultSlug = "petro-2022";
 						data-ficha-select
 						class="mt-1.5 min-h-[44px] w-full border-[3px] border-[var(--ink)] bg-[var(--cream)] px-3 py-2 font-sans text-base font-extrabold text-[var(--ink)]"
 					>
+						<option value="" selected>
+							Elige un gobierno (1982 – presente)…
+						</option>
 						{
 							MANDATES.map((m) => (
-								<option value={m.slug} selected={m.slug === defaultSlug}>
+								<option value={m.slug}>
 									{m.name} ({m.period})
 								</option>
 							))
@@ -68,7 +69,8 @@ const defaultSlug = "petro-2022";
 					<button
 						type="button"
 						data-share-ficha
-						class="poster-btn poster-btn-primary min-h-[44px] px-4 py-2 font-sans text-xs font-extrabold sm:text-sm"
+						disabled
+						class="poster-btn poster-btn-disabled min-h-[44px] px-4 py-2 font-sans text-xs font-extrabold sm:text-sm"
 					>
 						Compartir ficha
 					</button>
@@ -82,29 +84,63 @@ const defaultSlug = "petro-2022";
 			></p>
 		</div>
 
-		<MandateSheet initialSlug={defaultSlug} />
-		<AnnualTimelineChart initialSlug={defaultSlug} />
-
-		<nav
-			aria-label="Fichas individuales por mandato"
-			class="poster-box-sm mt-6 !bg-white p-4 sm:p-5"
-		>
-			<h2 class="mb-2.5 font-display text-sm tracking-wider text-[var(--ink)] uppercase">
-				Acceso directo por mandato
-			</h2>
-			<div class="flex flex-wrap gap-1.5">
-				{
-					MANDATES.map((m) => (
-						<a
-							href={`/ficha/${m.slug}/`}
-							class="inline-flex min-h-[36px] items-center border-2 border-[var(--ink)] bg-[var(--cream)] px-2.5 py-1 font-sans text-xs font-extrabold text-[var(--ink)] transition-colors hover:bg-[var(--paper)]"
-						>
-							{m.name} ({m.period})
-						</a>
-					))
-				}
+		<!-- Neutral Empty State: Chronological 12-mandate grid -->
+		<div data-ficha-empty class="poster-box p-4 sm:p-6">
+			<div class="mb-4 text-center">
+				<h2 class="font-display text-lg text-[var(--ink)] uppercase sm:text-2xl">
+					Elige un mandato para ver su ficha oficial
+				</h2>
+				<p class="mt-1 font-sans text-sm font-bold text-[var(--gr)]">
+					Orden cronológico desde 1982 hasta el presente.
+				</p>
 			</div>
-		</nav>
+
+			<nav aria-label="Listado cronológico de gobiernos">
+				<ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+					{
+						MANDATES.map((m, idx) => (
+							<li>
+								<a
+									href={`/ficha/${m.slug}/`}
+									class="group flex h-full flex-col overflow-hidden border-[3px] border-[var(--ink)] bg-[var(--cream)] shadow-[3px_3px_0_var(--ink)] transition-transform duration-150 hover:-translate-y-0.5 hover:bg-white"
+								>
+									<div class="relative aspect-[3/4] w-full overflow-hidden border-b-2 border-[var(--ink)] bg-[var(--paper)]/40">
+										<img
+											src={m.portraitSrc}
+											alt={`${m.name} (${m.period})`}
+											width="480"
+											height="640"
+											loading={idx < 4 ? "eager" : "lazy"}
+											decoding="async"
+											class="h-full w-full object-cover object-top grayscale-[25%] transition-all duration-200 group-hover:scale-105 group-hover:grayscale-0"
+										/>
+										{m.isIncumbent && (
+											<span class="poster-badge absolute top-1.5 right-1.5 bg-[var(--cream)] text-[var(--ink)]">
+												EN CURSO
+											</span>
+										)}
+									</div>
+									<div class="flex flex-1 flex-col justify-between bg-[var(--paper)]/90 px-2.5 py-2 text-center transition-colors group-hover:bg-[var(--cream)]">
+										<p class="font-display text-sm leading-tight text-[var(--ink)]">
+											{m.shortName}
+										</p>
+										<p class="mt-0.5 font-sans text-xs font-extrabold tabular-nums text-[var(--ink)]/90">
+											{m.period}
+										</p>
+									</div>
+								</a>
+							</li>
+						))
+					}
+				</ul>
+			</nav>
+		</div>
+
+		<!-- Mandate Content (hidden until a mandate is selected or ?gobierno= is provided) -->
+		<div class="hidden" data-ficha-content>
+			<MandateSheet />
+			<AnnualTimelineChart />
+		</div>
 	</section>
 </Layout>
 
@@ -117,15 +153,15 @@ const defaultSlug = "petro-2022";
 		const selectEl = root.querySelector<HTMLSelectElement>("[data-ficha-select]")!;
 		const shareBtn = root.querySelector<HTMLButtonElement>("[data-share-ficha]")!;
 		const feedbackEl = root.querySelector<HTMLElement>("[data-ficha-share-feedback]")!;
+		const emptyEl = root.querySelector<HTMLElement>("[data-ficha-empty]")!;
+		const contentEl = root.querySelector<HTMLElement>("[data-ficha-content]")!;
 
 		const validSlugs = new Set(MANDATES.map((m) => m.slug));
 		const params = new URLSearchParams(window.location.search);
 		const urlSlug = params.get("gobierno") as MandateSlug | null;
 
-		let currentSlug: MandateSlug =
-			urlSlug && validSlugs.has(urlSlug) ? urlSlug : "petro-2022";
-
-		selectEl.value = currentSlug;
+		let currentSlug: MandateSlug | "" =
+			urlSlug && validSlugs.has(urlSlug) ? urlSlug : "";
 
 		function buildFichaUrl(slug: MandateSlug): string {
 			const next = new URLSearchParams();
@@ -133,25 +169,67 @@ const defaultSlug = "petro-2022";
 			return `${window.location.pathname}?${next.toString()}`;
 		}
 
+		function setShareEnabled(enabled: boolean) {
+			shareBtn.disabled = !enabled;
+			shareBtn.classList.toggle("poster-btn-primary", enabled);
+			shareBtn.classList.toggle("poster-btn-disabled", !enabled);
+		}
+
+		function showEmpty() {
+			currentSlug = "";
+			selectEl.value = "";
+			setShareEnabled(false);
+			emptyEl.classList.remove("hidden");
+			contentEl.classList.add("hidden");
+			history.replaceState(null, "", window.location.pathname);
+		}
+
 		function applyMandate(slug: MandateSlug) {
 			currentSlug = slug;
 			selectEl.value = slug;
+			setShareEnabled(true);
+			emptyEl.classList.add("hidden");
+			contentEl.classList.remove("hidden");
 			history.replaceState(null, "", buildFichaUrl(slug));
 			window.dispatchEvent(
 				new CustomEvent("duelo:mandate-change", { detail: { slug } }),
 			);
 		}
 
+		if (currentSlug) {
+			applyMandate(currentSlug);
+		} else {
+			selectEl.value = "";
+			setShareEnabled(false);
+		}
+
+		window.addEventListener("pageshow", () => {
+			const latestParams = new URLSearchParams(window.location.search);
+			const latestSlug = latestParams.get("gobierno") as MandateSlug | null;
+			if (!latestSlug || !validSlugs.has(latestSlug)) {
+				currentSlug = "";
+				selectEl.value = "";
+				setShareEnabled(false);
+				emptyEl.classList.remove("hidden");
+				contentEl.classList.add("hidden");
+			}
+		});
+
 		selectEl.addEventListener("change", () => {
-			const nextSlug = selectEl.value as MandateSlug;
+			const nextSlug = selectEl.value as MandateSlug | "";
+			feedbackEl.textContent = "";
+			if (!nextSlug) {
+				showEmpty();
+				return;
+			}
 			if (validSlugs.has(nextSlug)) {
-				feedbackEl.textContent = "";
 				track("ficha_mandate_selected", { mandate: nextSlug });
-				applyMandate(nextSlug);
+				window.location.assign(`/ficha/${nextSlug}/`);
 			}
 		});
 
 		shareBtn.addEventListener("click", async () => {
+			if (!currentSlug) return;
 			const mandate = getMandateBySlug(currentSlug);
 			const shareUrl = new URL(buildFichaUrl(currentSlug), window.location.origin).toString();
 			const title = mandate
@@ -172,7 +250,6 @@ const defaultSlug = "petro-2022";
 					if ((err as { name?: string })?.name === "AbortError") {
 						return;
 					}
-					// Fallback to clipboard
 				}
 			}
 
