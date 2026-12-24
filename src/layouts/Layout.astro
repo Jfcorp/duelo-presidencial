@@ -1,10 +1,20 @@
 ---
 import "../styles/global.css";
+import "@fontsource/alfa-slab-one/400.css";
+import "@fontsource/barlow-condensed/500.css";
+import "@fontsource/barlow-condensed/700.css";
+import "@fontsource/barlow-condensed/800.css";
 import { SITE_CONFIG } from "../config/site";
 import TickerBar from "../components/ui/TickerBar.astro";
+import BrandLogo from "../components/ui/BrandLogo.astro";
 import SiteFooter from "../components/ui/SiteFooter.astro";
 import SourceModal from "../components/ui/SourceModal.astro";
 import PostHog from "../components/posthog.astro";
+
+export interface BreadcrumbItem {
+	name: string;
+	path: string;
+}
 
 export interface Props {
 	title?: string;
@@ -15,7 +25,8 @@ export interface Props {
 	ogImageAlt?: string;
 	canonicalPath?: string;
 	noindex?: boolean;
-	jsonLd?: Record<string, unknown>;
+	jsonLd?: Record<string, unknown> | Array<Record<string, unknown>>;
+	breadcrumbs?: BreadcrumbItem[];
 	activeNav?: "duelo" | "bolsillo" | "ranking" | "ficha" | "datos";
 }
 
@@ -29,6 +40,7 @@ const {
 	canonicalPath,
 	noindex = false,
 	jsonLd,
+	breadcrumbs,
 	activeNav,
 } = Astro.props;
 
@@ -38,8 +50,7 @@ const canonicalUrl = new URL(resolvedCanonicalPath, baseUrl).toString();
 const resolvedOgImage = new URL(ogImage, baseUrl).toString();
 const resolvedOgTitle = ogTitle ?? title;
 const resolvedOgDescription = ogDescription ?? description;
-const resolvedJsonLd = jsonLd ?? {
-	"@context": "https://schema.org",
+const baseWebsiteSchema: Record<string, unknown> = {
 	"@type": "WebSite",
 	name: SITE_CONFIG.siteName,
 	url: baseUrl.toString(),
@@ -50,6 +61,32 @@ const resolvedJsonLd = jsonLd ?? {
 		name: SITE_CONFIG.authorName,
 	},
 };
+
+const breadcrumbSchema: Record<string, unknown> | null =
+	breadcrumbs && breadcrumbs.length > 0
+		? {
+				"@type": "BreadcrumbList",
+				itemListElement: breadcrumbs.map((item, idx) => ({
+					"@type": "ListItem",
+					position: idx + 1,
+					name: item.name,
+					item: new URL(item.path, baseUrl).toString(),
+				})),
+			}
+		: null;
+
+const customSchemas = Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : [baseWebsiteSchema];
+const allSchemas = breadcrumbSchema ? [...customSchemas, breadcrumbSchema] : customSchemas;
+const resolvedJsonLd =
+	allSchemas.length === 1
+		? { "@context": "https://schema.org", ...allSchemas[0] }
+		: {
+				"@context": "https://schema.org",
+				"@graph": allSchemas.map((schema) => {
+					const { "@context": _ctx, ...rest } = schema;
+					return rest;
+				}),
+			};
 const serializedJsonLd = JSON.stringify(resolvedJsonLd).replace(/</g, "\\u003c");
 
 const navItems: Array<{ id: Props["activeNav"]; label: string; href: string }> = [
@@ -70,7 +107,10 @@ const navItems: Array<{ id: Props["activeNav"]; label: string; href: string }> =
 		<link rel="icon" href="/favicon.ico" />
 		<title>{title}</title>
 		<meta name="description" content={description} />
-		{noindex && <meta name="robots" content="noindex, nofollow" />}
+		<meta
+			name="robots"
+			content={noindex ? "noindex, nofollow" : "index, follow, max-image-preview:large"}
+		/>
 		<link rel="canonical" href={canonicalUrl} />
 
 		<!-- Open Graph -->
@@ -95,13 +135,6 @@ const navItems: Array<{ id: Props["activeNav"]; label: string; href: string }> =
 		<script type="application/ld+json" set:html={serializedJsonLd} />
 
 		<PostHog />
-
-		<link rel="preconnect" href="https://fonts.googleapis.com" />
-		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-		<link
-			href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Barlow+Condensed:wght@500;700;800&display=swap"
-			rel="stylesheet"
-		/>
 	</head>
 	<body class="flex min-h-dvh flex-col">
 		<a
@@ -117,15 +150,10 @@ const navItems: Array<{ id: Props["activeNav"]; label: string; href: string }> =
 			<div class="mx-auto flex w-full max-w-[1100px] items-center justify-between gap-3 px-3 py-1.5 sm:px-6">
 				<a
 					href="/"
-					class="group inline-flex min-h-[44px] shrink-0 items-center gap-2 pr-2 text-[var(--ink)] transition-colors hover:text-[var(--red)]"
+					aria-label="Duelo Presidencial — Inicio"
+					class="group inline-flex min-h-[44px] shrink-0 items-center pr-2 transition-opacity hover:opacity-90"
 				>
-					<span class="inline-flex items-center gap-0.5 border-2 border-[var(--ink)] bg-[var(--paper)] px-1.5 py-1 text-[10px] leading-none font-extrabold shadow-[2px_2px_0_var(--ink)]" aria-hidden="true">
-						<span class="text-[var(--blue)]">◆</span>
-						<span class="text-[var(--red)]">▲</span>
-					</span>
-					<span class="font-display text-base tracking-tight uppercase sm:text-lg">
-						Duelo <span class="text-[var(--red-ink)] group-hover:text-[var(--ink)]">Presidencial</span>
-					</span>
+					<BrandLogo class="h-9 w-auto shrink-0 sm:h-11" />
 				</a>
 
 				<nav aria-label="Navegación principal" class="hidden items-center gap-1 md:flex">
