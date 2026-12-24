@@ -7,6 +7,10 @@ import TuBolsillo from "../components/pocket/TuBolsillo.astro";
 	title="Tu bolsillo — Duelo Presidencial"
 	description="Calcula cuántos dólares o galones de gasolina compraba tu salario al inicio y al final de cada gobierno en Colombia."
 	canonicalPath="/bolsillo/"
+	breadcrumbs={[
+		{ name: "Inicio", path: "/" },
+		{ name: "Tu bolsillo", path: "/bolsillo/" },
+	]}
 	activeNav="bolsillo"
 >
 	<TuBolsillo />
