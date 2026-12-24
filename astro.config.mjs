@@ -18,6 +18,7 @@ const MANDATE_ORDER = [
   'espriella-2026',
 ];
 
+/** @param {string} page */
 function isCanonicalSitemapPage(page) {
   if (page.endsWith('/duelo/') || page.endsWith('/404/')) return false;
   const match = page.match(/\/duelo\/([^/]+)\/([^/]+)\/?$/);
