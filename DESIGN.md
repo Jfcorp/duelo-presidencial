@@ -1,6 +1,6 @@
 # Diseño visual — "El Duelo"
 
-Documento de referencia para la página **El Duelo · Culpa de Petro (prototipo v2)**. Describe el diseño observado en el HTML y sirve como guía para reconstruir o mantener la interfaz.
+Documento de referencia para la página **Duelo Presidencial**. Describe el diseño observado en el HTML y sirve como guía para reconstruir o mantener la interfaz.
 
 ## 1. Concepto visual
 
