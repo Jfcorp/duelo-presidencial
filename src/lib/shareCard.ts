@@ -1,5 +1,5 @@
 import { SITE_CONFIG } from "../config/site";
-import { getChampionAvatarSrc, type MandateSummary } from "../data/mandates";
+import { getChampionAvatarSrc, getWinnerAvatarSrc, type MandateSummary } from "../data/mandates";
 import {
 	ONGOING_WINDOW_DAYS,
 	formatCutoffDate,
@@ -589,9 +589,15 @@ export async function renderShareCardBlob(
 	const height = format === "9:16" ? 1920 : 1350;
 	const isTall = format === "9:16";
 
+	const isTie = detail.tally.winner === "tie";
+	const isBlueWinner = detail.tally.winner === "blue";
 	const [blueImg, redImg] = await Promise.all([
-		loadAvatarImage(getChampionAvatarSrc(detail.blue)),
-		loadAvatarImage(getChampionAvatarSrc(detail.red)),
+		loadAvatarImage(
+			!isTie && isBlueWinner ? getWinnerAvatarSrc(detail.blue) : getChampionAvatarSrc(detail.blue),
+		),
+		loadAvatarImage(
+			!isTie && !isBlueWinner ? getWinnerAvatarSrc(detail.red) : getChampionAvatarSrc(detail.red),
+		),
 	]);
 
 	const canvas = document.createElement("canvas");

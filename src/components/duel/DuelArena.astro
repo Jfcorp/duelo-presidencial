@@ -166,7 +166,7 @@ const ssrRedCurtain = initialRedMandate
 <DuelCurtain blue={ssrBlueCurtain} red={ssrRedCurtain} />
 
 <script>
-	import { MANDATES, getChampionAvatarSrc, type MandateSummary } from "../../data/mandates";
+	import { MANDATES, getChampionAvatarSrc, getWinnerAvatarSrc, type MandateSummary } from "../../data/mandates";
 	import {
 		CANONICAL_DUEL_OPTIONS,
 		IS_DEMO_DATA,
@@ -759,7 +759,7 @@ const ssrRedCurtain = initialRedMandate
 				const lostScore = winner === "blue" ? finalScore.red : finalScore.blue;
 				const cornerPattern = winner === "blue" ? "pattern-blue" : "pattern-red";
 				const cornerIcon = winner === "blue" ? "◆" : "▲";
-				const championImg = getChampionAvatarSrc(w);
+				const championImg = getWinnerAvatarSrc(w);
 
 				verdictHeroEl.innerHTML = `
 					<!-- Top Championship Banner -->

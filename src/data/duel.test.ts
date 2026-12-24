@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import path from "node:path";
 import { describe, it } from "node:test";
 import { SITE_CONFIG } from "../config/site.ts";
-import { MANDATES, type MandateSlug } from "./mandates.ts";
+import { MANDATES, getWinnerAvatarSrc, type MandateSlug } from "./mandates.ts";
 import {
 	IS_DEMO_DATA,
 	INDICATORS,
@@ -327,12 +329,17 @@ describe("scoring engine", () => {
 		assert.equal(getDuelLatestCutoffIso([], SITE_CONFIG.dataCutoffIso), SITE_CONFIG.dataCutoffIso);
 	});
 
-	it("does not keep dead /wins-avatars references on mandates", () => {
+	it("assigns existing /wins-avatars assets to all mandates", () => {
 		for (const mandate of MANDATES) {
-			assert.equal(
-				mandate.winAvatarSrc,
-				undefined,
-				`Mandate ${mandate.slug} still references unused winAvatarSrc`,
+			const winAvatarSrc = getWinnerAvatarSrc(mandate);
+			assert.ok(
+				winAvatarSrc.startsWith("/wins-avatars/"),
+				`Mandate ${mandate.slug} should resolve a /wins-avatars/ asset, got ${winAvatarSrc}`,
+			);
+			const diskPath = path.resolve(process.cwd(), "public", winAvatarSrc.replace(/^\/+/, ""));
+			assert.ok(
+				existsSync(diskPath),
+				`Missing winAvatarSrc file on disk for ${mandate.slug}: ${diskPath}`,
 			);
 		}
 	});

@@ -39,6 +39,7 @@ export const MANDATES: MandateSummary[] = [
     silhouetteVariant: "a",
     portraitSrc: "/portraits/betancur.webp",
     avatarSrc: "/avatars/betancur.webp",
+    winAvatarSrc: "/wins-avatars/betancur.webp",
     party: "Partido Conservador",
   },
   {
@@ -52,6 +53,7 @@ export const MANDATES: MandateSummary[] = [
     silhouetteVariant: "b",
     portraitSrc: "/portraits/barco.webp",
     avatarSrc: "/avatars/barco.webp",
+    winAvatarSrc: "/wins-avatars/barco.webp",
     party: "Partido Liberal",
   },
   {
@@ -65,6 +67,7 @@ export const MANDATES: MandateSummary[] = [
     silhouetteVariant: "c",
     portraitSrc: "/portraits/gaviria.webp",
     avatarSrc: "/avatars/gaviria.webp",
+    winAvatarSrc: "/wins-avatars/gaviria.webp",
     party: "Partido Liberal",
   },
   {
@@ -78,6 +81,7 @@ export const MANDATES: MandateSummary[] = [
     silhouetteVariant: "a",
     portraitSrc: "/portraits/samper.webp",
     avatarSrc: "/avatars/samper.webp",
+    winAvatarSrc: "/wins-avatars/samper.webp",
     party: "Partido Liberal",
   },
   {
@@ -91,6 +95,7 @@ export const MANDATES: MandateSummary[] = [
     silhouetteVariant: "b",
     portraitSrc: "/portraits/pastrana.webp",
     avatarSrc: "/avatars/pastrana.webp",
+    winAvatarSrc: "/wins-avatars/pastrana.webp",
     party: "Gran Alianza por el Cambio",
   },
   {
@@ -104,6 +109,7 @@ export const MANDATES: MandateSummary[] = [
     silhouetteVariant: "c",
     portraitSrc: "/portraits/uribe.webp",
     avatarSrc: "/avatars/uribe.webp",
+    winAvatarSrc: "/wins-avatars/uribe.webp",
     party: "Primero Colombia",
   },
   {
@@ -117,6 +123,7 @@ export const MANDATES: MandateSummary[] = [
     silhouetteVariant: "c",
     portraitSrc: "/portraits/uribe.webp",
     avatarSrc: "/avatars/uribe.webp",
+    winAvatarSrc: "/wins-avatars/uribe.webp",
     party: "Primero Colombia",
   },
   {
@@ -130,6 +137,7 @@ export const MANDATES: MandateSummary[] = [
     silhouetteVariant: "a",
     portraitSrc: "/portraits/santos.webp",
     avatarSrc: "/avatars/santos.webp",
+    winAvatarSrc: "/wins-avatars/santos.webp",
     party: "Partido de la U",
   },
   {
@@ -143,6 +151,7 @@ export const MANDATES: MandateSummary[] = [
     silhouetteVariant: "a",
     portraitSrc: "/portraits/santos.webp",
     avatarSrc: "/avatars/santos.webp",
+    winAvatarSrc: "/wins-avatars/santos.webp",
     party: "Unidad Nacional",
   },
   {
@@ -156,6 +165,7 @@ export const MANDATES: MandateSummary[] = [
     silhouetteVariant: "b",
     portraitSrc: "/portraits/duque.webp",
     avatarSrc: "/avatars/duque.webp",
+    winAvatarSrc: "/wins-avatars/duque.webp",
     party: "Centro Democrático",
   },
   {
@@ -169,6 +179,7 @@ export const MANDATES: MandateSummary[] = [
     silhouetteVariant: "c",
     portraitSrc: "/portraits/petro.webp",
     avatarSrc: "/avatars/petro.webp",
+    winAvatarSrc: "/wins-avatars/petro.webp",
     party: "Pacto Histórico",
   },
   {
@@ -182,12 +193,17 @@ export const MANDATES: MandateSummary[] = [
     silhouetteVariant: "b",
     portraitSrc: "/portraits/espriella.webp",
     avatarSrc: "/avatars/espriella.webp",
+    winAvatarSrc: "/wins-avatars/espriella.webp",
     party: "Defensores de la Patria",
   },
 ];
 
 export function getChampionAvatarSrc(mandate: MandateSummary): string {
   return mandate.avatarSrc ?? mandate.portraitSrc;
+}
+
+export function getWinnerAvatarSrc(mandate: MandateSummary): string {
+  return mandate.winAvatarSrc ?? getChampionAvatarSrc(mandate);
 }
 
 export function getMandateBySlug(slug: string): MandateSummary | undefined {
