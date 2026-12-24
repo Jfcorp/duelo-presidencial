@@ -371,7 +371,6 @@ const classicDuelCards = CLASSIC_DUELS.map((duel) => {
 <DuelCurtain hidden />
 
 <script>
-  import { populateCurtain, playCurtainClose } from "../../lib/animations";
   import { track, logToPostHog } from "../../lib/analytics";
   import {
     buildDuelUrl,
@@ -833,7 +832,15 @@ const classicDuelCards = CLASSIC_DUELS.map((duel) => {
       });
     }
 
-    startBtn?.addEventListener("click", (e) => {
+    window.addEventListener("pageshow", () => {
+      launching = false;
+      document.documentElement.style.overflow = "";
+      if (curtain) {
+        curtain.classList.add("hidden");
+      }
+    });
+
+    startBtn?.addEventListener("click", async (e) => {
       const blueM = state.blue ? bySlug.get(state.blue) : null;
       const redM = state.red ? bySlug.get(state.red) : null;
       if (
@@ -869,6 +876,18 @@ const classicDuelCards = CLASSIC_DUELS.map((duel) => {
       e.preventDefault();
       launching = true;
       const targetHref = buildDuelHref(blueM.slug, redM.slug);
+
+      const prefetch = document.createElement("link");
+      prefetch.rel = "prefetch";
+      prefetch.href = targetHref;
+      document.head.appendChild(prefetch);
+
+      const [{ populateCurtain, playCurtainClose, preloadCurtainAvatars }] =
+        await Promise.all([
+          import("../../lib/animations"),
+        ]);
+
+      await preloadCurtainAvatars(blueM.avatar, redM.avatar);
 
       populateCurtain(
         curtain,
